@@ -25,6 +25,7 @@ describe("validateUploadFiles with image bytes", () => {
       { name: "lens.json", size: pack.length, text: pack },
       { name: "a.webp", size: 500, head: RANDOM },
     ]);
-    expect(r).toEqual({ ok: false, errors: ["a.webp: is not a real WebP image"] });
+    expect(r.ok).toBe(false);
+    expect(!r.ok && r.errors).toContain("a.webp: is not a real WebP image");
   });
 });

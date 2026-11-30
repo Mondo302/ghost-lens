@@ -14,7 +14,8 @@ const root = resolve(process.argv[2] ?? join(dirname(fileURLToPath(import.meta.u
 
 // The banned words are assembled from parts so this file never contains them itself.
 const W = "sn" + "ap";
-const TRADEMARK = new RegExp(`\\b${W}\\b|${W}chat`, "i");
+// CSS's own scroll-snap properties (scroll-snap-type, scroll-snap-align, scroll-snap-stop) are not the brand.
+const TRADEMARK = new RegExp(`(?<!scroll-)\\b${W}\\b|${W}chat`, "i");
 
 // Files allowed to name the resurrected app (README "what this resurrects" + "Not affiliated",
 // NOTICE upstream credit) and the team's source pack. Paths are repo-relative, forward slashes.

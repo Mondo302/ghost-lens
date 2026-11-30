@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { STATIC_MODE, uploadLens, type Lens } from "../api/catalog";
 import { validateLensPack } from "../lens/engine";
 import { CloseIcon } from "./CatalogSheet";
+import { DownloadExampleButton, openCreatorGuide } from "./CreatorGuide";
+import { openMeetingMode } from "./MeetingMode";
 
 const MAX_BYTES = 2 * 1024 * 1024;
 const MAX_LAYERS = 8;
@@ -172,6 +174,22 @@ export function UploadPanel({ onPublished, onClose }: Props) {
       ) : (
         <form onSubmit={submit} className="upload">
           {STATIC_MODE ? <p className="help">Your lens stays on this device; it is not published.</p> : null}
+          <div className="creator-links">
+            <DownloadExampleButton />
+            <button type="button" className="chip-toggle" onClick={openCreatorGuide}>
+              How to make a lens
+            </button>
+            <button
+              type="button"
+              className="chip-toggle"
+              onClick={() => {
+                ref.current?.close();
+                openMeetingMode();
+              }}
+            >
+              Use in a meeting
+            </button>
+          </div>
           <FilePick
             id="pack-file"
             label="Lens file (lens.json)"

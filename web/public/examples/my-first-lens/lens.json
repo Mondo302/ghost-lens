@@ -1,0 +1,13 @@
+{
+  "version": 0,
+  "id": "my-first-lens",
+  "name": "My first lens",
+  "category": "Spooky",
+  "layers": [
+    { "type": "sprite", "src": "my-first-lens.png", "anchor": "head", "scale": 1.5, "offset": [0, -0.05] },
+    { "type": "tint", "color": "#BFD8FF", "opacity": 0.15 }
+  ],
+  "triggers": [
+    { "on": "mouthOpen", "do": "pulse", "layer": 0 }
+  ]
+}

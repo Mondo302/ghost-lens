@@ -3,6 +3,8 @@ import { Landing } from "./ui/Landing";
 import { LiveView } from "./ui/LiveView";
 import { openCamera, stopCamera } from "./camera/camera";
 import type { CameraProblem } from "./ui/camera-access";
+import { MeetingMode } from "./ui/MeetingMode";
+import { CreatorGuide } from "./ui/CreatorGuide";
 import "./App.css";
 
 export default function App() {
@@ -22,13 +24,17 @@ export default function App() {
 
   if (!stream) return <Landing onStart={start} starting={starting} problem={problem} />;
   return (
-    <LiveView
-      stream={stream}
-      onCameraLost={() => {
-        stopCamera(stream);
-        setStream(null);
-        setProblem("busy");
-      }}
-    />
+    <>
+      <LiveView
+        stream={stream}
+        onCameraLost={() => {
+          stopCamera(stream);
+          setStream(null);
+          setProblem("busy");
+        }}
+      />
+      <MeetingMode />
+      <CreatorGuide />
+    </>
   );
 }

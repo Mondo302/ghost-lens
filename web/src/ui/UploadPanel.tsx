@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { STATIC_MODE, uploadLens, type Lens } from "../api/catalog";
 import { validateLensPack } from "../lens/engine";
 import { CloseIcon } from "./CatalogSheet";
+import { DownloadExampleButton, openCreatorGuide } from "./CreatorGuide";
+import { openMeetingMode } from "./MeetingMode";
 
 const MAX_BYTES = 2 * 1024 * 1024;
 const MAX_LAYERS = 8;
@@ -20,6 +22,8 @@ export async function checkPack(pack: File | null, images: File[]): Promise<stri
   if (!pack.name.endsWith(".json")) errors.push("The pack file must be a .json file.");
   const total = [pack, ...images].reduce((n, f) => n + f.size, 0);
   if (total > MAX_BYTES) errors.push(`The files add up to ${(total / 1048576).toFixed(1)} MB. The limit is 2 MB.`);
+  // TODO(image signature): once validate.ts on main exports the PNG/WebP magic-bytes check, read each image's
+  // first bytes here (await img.slice(0, 12).arrayBuffer()) and push one plain sentence per file that fails it.
   for (const img of images) {
     if (!IMAGE_NAME.test(img.name))
       errors.push(`“${img.name}” is not allowed. Images must be .png or .webp, named with lowercase letters, digits and dashes.`);
@@ -43,9 +47,21 @@ export async function checkPack(pack: File | null, images: File[]): Promise<stri
     }
   }
   const r = validateLensPack(json);
-  // One plain sentence per problem: the validator's own script message repeats ours.
-  if (!r.ok) errors.push(...r.errors.filter((m) => !(hasScript && /script/i.test(m))));
+  // One plain sentence per problem: drop validator messages that restate a check we already worded
+  // (script content, the layers list and its 8-layer limit).
+  const ownLayerSentence = errors.some((m) => /layers/.test(m));
+  if (!r.ok)
+    errors.push(
+      ...r.errors.filter(
+        (m) => !(hasScript && /script/i.test(m)) && !(ownLayerSentence && /^(layers must|at most \d+ layers)/.test(m)),
+      ),
+    );
   return [...new Set(errors)];
+}
+
+// Same pack id, same tray id: trying an edited lens again replaces the earlier entry instead of adding one.
+export function localLensId(json: unknown): string {
+  return `local-${(json as { id?: string })?.id ?? "lens"}`;
 }
 
 // A lens tried from the person's own files: images become object URLs, nothing leaves the device.
@@ -55,7 +71,7 @@ function localLens(json: unknown, images: File[]): Lens {
   for (const f of images) urls[f.name] = URL.createObjectURL(f);
   const first = images[0];
   return {
-    id: `local-${p.id ?? "lens"}-${Date.now()}`,
+    id: localLensId(json),
     name: p.name ?? "Your lens",
     category: p.category ?? "Yours",
     thumbnail: first ? urls[first.name] : "",
@@ -172,6 +188,22 @@ export function UploadPanel({ onPublished, onClose }: Props) {
       ) : (
         <form onSubmit={submit} className="upload">
           {STATIC_MODE ? <p className="help">Your lens stays on this device; it is not published.</p> : null}
+          <div className="creator-links">
+            <DownloadExampleButton />
+            <button type="button" className="chip-toggle" onClick={openCreatorGuide}>
+              How to make a lens
+            </button>
+            <button
+              type="button"
+              className="chip-toggle"
+              onClick={() => {
+                ref.current?.close();
+                openMeetingMode();
+              }}
+            >
+              Use in a meeting
+            </button>
+          </div>
           <FilePick
             id="pack-file"
             label="Lens file (lens.json)"

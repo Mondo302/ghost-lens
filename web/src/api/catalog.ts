@@ -12,6 +12,9 @@ export type Lens = {
   author: string;
   license: string;
   createdAt: string;
+  // Optional date range (inclusive, "YYYY-MM-DD", UTC) in which the lens shows in the Scheduled row.
+  // Set in lenses/catalog.json; the server reads it but does not return it in its responses.
+  scheduled?: { from: string; to: string };
   // A lens the person tried from their own files: kept in memory for this session only.
   local?: { pack: unknown; images: Record<string, string> };
 };
@@ -135,7 +138,7 @@ export async function search(query: string): Promise<Result<Lens[]>> {
 }
 
 export async function getScheduled(): Promise<Result<Lens[]>> {
-  if (STATIC_MODE) return { data: [], offline: false };
+  if (STATIC_MODE) return fromStatic((c) => c.scheduled(), []);
   try {
     const { lenses } = await getJson<{ lenses: Lens[] }>("/vc/v1/explorer/scheduled");
     writeCache({ scheduled: lenses });

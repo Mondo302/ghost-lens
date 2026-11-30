@@ -43,5 +43,7 @@ networks that block the CDNs; the app falls back to the CDN copies if they fail 
   and checked against SHA-256 `64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff`. Copyright Google LLC,
   Apache License 2.0, as stated on the model card linked from Google's FaceLandmarker guide
   (https://huggingface.co/litert-community/MediaPipe-FaceLandmarker: "License: apache-2.0", citing Google's
-  "Model Card MediaPipe Face Mesh V2" and "MediaPipe BlazeFace Model Card (Short Range)").
+  "Model Card MediaPipe Face Mesh V2" and "MediaPipe BlazeFace Model Card (Short Range)"). Confirmed 2026-11-30 in
+  Google's own PDF, https://storage.googleapis.com/mediapipe-assets/Model%20Card%20MediaPipe%20Face%20Mesh%20V2.pdf,
+  which states "Licensed under Apache License, Version 2.0".
 - Apache License 2.0 text: https://www.apache.org/licenses/LICENSE-2.0

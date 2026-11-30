@@ -1,5 +1,8 @@
 // Ghost Lens engine (docs/CONTRACT.md, "Lens engine API").
 // Face tracking: @mediapipe/tasks-vision 0.10.35 FaceLandmarker (Apache-2.0).
+// The wasm and the model are self-hosted under <base>/mediapipe/ (copied and downloaded at build time by
+// web/scripts/tracker-assets.mjs), so the tracker works on networks that block the CDNs. If the self-hosted
+// files fail to load, the engine falls back to the CDN copies:
 //   wasm:  https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/wasm
 //   model: https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task
 // Preview is drawn mirrored (selfie). snapshot() and canvasStream() render the same frame UNMIRRORED
@@ -10,8 +13,8 @@ import type { FaceLandmarker } from "@mediapipe/tasks-vision";
 import { createQualityGovernor } from "./quality";
 import type { QualityLevel } from "./quality";
 import { withTimeout } from "./timeout";
-import { createWithFallback } from "./tracker";
-import type { Delegate } from "./tracker";
+import { createFromSources } from "./tracker";
+import type { Delegate, TrackerSource } from "./tracker";
 import { facePose, mirrorPlacement, placeAnchor, smoothPlacement, toPixels, BLINK_EAR, MOUTH_OPEN } from "./anchors";
 import type { FacePose, Placement } from "./anchors";
 import { layerStates } from "./triggers";
@@ -25,6 +28,13 @@ export { validateLensPack } from "./validate";
 export const WASM_URL = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/wasm";
 export const MODEL_URL =
   "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
+/** Self-hosted copies (same files, served from the site's own origin), tried before the CDN. */
+export const LOCAL_WASM_URL = `${import.meta.env.BASE_URL}mediapipe/wasm`;
+export const LOCAL_MODEL_URL = `${import.meta.env.BASE_URL}mediapipe/face_landmarker.task`;
+export const TRACKER_SOURCES: readonly TrackerSource[] = [
+  { wasm: LOCAL_WASM_URL, model: LOCAL_MODEL_URL },
+  { wasm: WASM_URL, model: MODEL_URL },
+];
 
 /** How long start() waits for the face tracker (library + wasm + model) before reporting "tracker-error". */
 export const TRACKER_TIMEOUT_MS = 20_000;
@@ -59,14 +69,16 @@ export interface LensEngine {
 type Loaded = { pack: LensPack; images: Map<number, HTMLImageElement> };
 type Ctx = CanvasRenderingContext2D;
 
-/** Returns a factory that builds a FaceLandmarker for one delegate (library and wasm loaded once). */
-async function trackerFactory(): Promise<(d: Delegate) => Promise<FaceLandmarker>> {
+/** Loads the tracker library, then builds a FaceLandmarker from the first source that works (self-hosted, then CDN). */
+async function loadTracker() {
   const { FaceLandmarker, FilesetResolver } = await import("@mediapipe/tasks-vision");
-  const fileset = await FilesetResolver.forVisionTasks(WASM_URL);
-  return (delegate) => FaceLandmarker.createFromOptions(fileset, {
-    baseOptions: { modelAssetPath: MODEL_URL, delegate },
-    runningMode: "VIDEO",
-    numFaces: 1,
+  return createFromSources(TRACKER_SOURCES, (source) => {
+    const fileset = FilesetResolver.forVisionTasks(source.wasm);
+    return async (delegate: Delegate) => FaceLandmarker.createFromOptions(await fileset, {
+      baseOptions: { modelAssetPath: source.model, delegate },
+      runningMode: "VIDEO",
+      numFaces: 1,
+    });
   });
 }
 
@@ -304,10 +316,9 @@ export function createLensEngine(): LensEngine {
         const gen = generation;
         // A retry after a timeout waits on the same in-flight load instead of downloading again.
         const load = (loading ??= (async () => {
-          make ??= await trackerFactory();
-          const r = await createWithFallback(make);
+          const r = await loadTracker();
           if (gen !== generation) { r.tracker.close(); throw new Error("engine stopped while loading"); }
-          tracker = r.tracker; delegate = r.delegate;
+          make = r.make; tracker = r.tracker; delegate = r.delegate;
         })().finally(() => { loading = null; }));
         try {
           await withTimeout(load, TRACKER_TIMEOUT_MS, "Face tracking");

@@ -1,5 +1,5 @@
 name: pages
-# Builds the static demo (no server) and deploys it to https://mondo302.github.io/ghost-lens/
+# Builds the static demo (no server, face tracker self-hosted) and deploys it to https://mondo302.github.io/ghost-lens/
 on:
   push:
     branches: [main]
@@ -28,6 +28,12 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci
+      # The face model is downloaded at build time (scripts/tracker-assets.mjs) and checked against its SHA-256.
+      - name: Cache the face tracker model
+        uses: actions/cache@v4
+        with:
+          path: web/.cache
+          key: face-landmarker-${{ hashFiles('web/scripts/tracker-assets.mjs') }}
       - name: Build in static mode (VITE_API_URL unset) under /ghost-lens/
         run: npm run build
         env:

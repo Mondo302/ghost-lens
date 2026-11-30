@@ -1,0 +1,35 @@
+{
+  "version": 0,
+  "id": "cat-010",
+  "name": "Black Cat",
+  "category": "Costume",
+  "layers": [
+    {
+      "type": "sprite",
+      "src": "ears.png",
+      "anchor": "forehead",
+      "scale": 1.2,
+      "offset": [
+        0,
+        -0.4
+      ]
+    },
+    {
+      "type": "sprite",
+      "src": "whiskers.png",
+      "anchor": "nose",
+      "scale": 0.9,
+      "offset": [
+        0,
+        0.04
+      ]
+    }
+  ],
+  "triggers": [
+    {
+      "on": "blink",
+      "do": "pulse",
+      "layer": 0
+    }
+  ]
+}

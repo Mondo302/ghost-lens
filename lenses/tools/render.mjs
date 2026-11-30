@@ -20,6 +20,18 @@ const THUMB_LAYERS = {
   "neon-006": ["neon-frame"],
   "web-007": ["web", "spider"],
   "zombie-008": ["stitches"],
+  "mummy-009": ["wraps", "loose-strip"],
+  "cat-010": ["ears", "whiskers"],
+  "devil-011": ["horns"],
+  "frost-012": ["frost-left", "frost-right"],
+};
+
+// Optional per-layer box [x, y, w, h] in the 256 px thumb, for layers that sit apart on the face or frame
+// (default: every layer in the same centred padded box).
+const THUMB_BOX = {
+  "devil-011": { horns: [8, 58, 240, 120] },
+  "cat-010": { ears: [28, 34, 200, 100], whiskers: [38, 144, 180, 72] },
+  "frost-012": { "frost-left": [0, 0, 128, 128], "frost-right": [128, 0, 128, 128] },
 };
 
 const viewBox = (svg) => svg.match(/viewBox="([\d.\s-]+)"/)[1].trim().split(/\s+/).map(Number);
@@ -50,7 +62,8 @@ for (const id of readdirSync(ROOT)) {
     .map((name) => {
       const svg = sources[name];
       if (!svg) throw new Error(`${id}: thumb layer ${name}.svg missing`);
-      return svg.replace(/<svg\b([^>]*?)\swidth="[\d.]+"\s+height="[\d.]+"/, `<svg$1 x="${pad}" y="${pad}" width="${box}" height="${box}" preserveAspectRatio="xMidYMid meet"`);
+      const [x, y, w, h] = THUMB_BOX[id]?.[name] ?? [pad, pad, box, box];
+      return svg.replace(/<svg\b([^>]*?)\swidth="[\d.]+"\s+height="[\d.]+"/, `<svg$1 x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid meet"`);
     })
     .join("\n");
   const thumbSvg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${THUMB} ${THUMB}" width="${THUMB}" height="${THUMB}">

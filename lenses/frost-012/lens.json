@@ -1,0 +1,39 @@
+{
+  "version": 0,
+  "id": "frost-012",
+  "name": "First Frost",
+  "category": "Seasonal",
+  "layers": [
+    {
+      "type": "filter",
+      "name": "pale"
+    },
+    {
+      "type": "tint",
+      "color": "#BFDDFF",
+      "opacity": 0.16
+    },
+    {
+      "type": "sprite",
+      "src": "frost-left.png",
+      "anchor": "frame-top-left",
+      "scale": 0.3,
+      "offset": [
+        0,
+        0
+      ],
+      "rotate": false
+    },
+    {
+      "type": "sprite",
+      "src": "frost-right.png",
+      "anchor": "frame-top-right",
+      "scale": 0.3,
+      "offset": [
+        0,
+        0
+      ],
+      "rotate": false
+    }
+  ]
+}

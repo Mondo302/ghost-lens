@@ -1,0 +1,35 @@
+{
+  "version": 0,
+  "id": "mummy-009",
+  "name": "Mummy Wraps",
+  "category": "Spooky",
+  "layers": [
+    {
+      "type": "sprite",
+      "src": "wraps.png",
+      "anchor": "head",
+      "scale": 1.5,
+      "offset": [
+        0,
+        -0.05
+      ]
+    },
+    {
+      "type": "sprite",
+      "src": "loose-strip.png",
+      "anchor": "head",
+      "scale": 1.5,
+      "offset": [
+        0,
+        -0.05
+      ]
+    }
+  ],
+  "triggers": [
+    {
+      "on": "mouthOpen",
+      "do": "pulse",
+      "layer": 1
+    }
+  ]
+}

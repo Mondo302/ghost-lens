@@ -171,4 +171,115 @@ put("zombie-008/art/stitches.svg", `
   </g>
 </svg>`);
 
+// ---- second batch (009-012) ----
+const r1 = (n) => Math.round(n * 10) / 10;
+
+// One linen bandage strip: a rounded band with two dashed weave lines, rotated about its centre.
+const band = (cx, cy, w, h, rot) => `<g transform="rotate(${rot} ${cx} ${cy})">
+    <rect x="${cx - w / 2}" y="${cy - h / 2}" width="${w}" height="${h}" rx="8" fill="#ECE2C6" stroke="#2B2350" stroke-width="5"/>
+    <path d="M${cx - w / 2 + 14},${r1(cy - h / 6)} H${cx + w / 2 - 14} M${cx - w / 2 + 26},${r1(cy + h / 6)} H${cx + w / 2 - 30}" fill="none" stroke="#C3B38C" stroke-width="2.5" stroke-dasharray="18 10"/>
+  </g>`;
+
+const MUMMY_HEAD = "M200,30 C112,30 56,100 54,196 C52,286 74,370 120,424 C150,458 176,470 200,470 C224,470 250,458 280,424 C326,370 348,286 346,196 C344,100 288,30 200,30 Z";
+// Same box as ghost-sheet (400x480, eyes near y 224, mouth near y 304): gaps are left at the eyes and mouth.
+put("mummy-009/art/wraps.svg", `
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 480" width="400" height="480">
+  <defs>
+    <mask id="mu-holes">
+      <rect width="400" height="480" fill="#fff"/>
+      <ellipse cx="148" cy="222" rx="30" ry="24" fill="#000"/>
+      <ellipse cx="252" cy="222" rx="30" ry="24" fill="#000"/>
+      <ellipse cx="200" cy="312" rx="34" ry="18" fill="#000"/>
+    </mask>
+    <clipPath id="mu-head"><path d="${MUMMY_HEAD}"/></clipPath>
+  </defs>
+  <g mask="url(#mu-holes)">
+  <path d="${MUMMY_HEAD}" fill="#B9A77E"/>
+  <g clip-path="url(#mu-head)">
+  ${band(150, 124, 180, 34, 28)}
+  ${band(200, 70, 190, 46, -6)}
+  ${band(200, 112, 258, 48, 7)}
+  ${band(196, 160, 296, 46, -4)}
+  ${band(200, 268, 312, 30, 4)}
+  ${band(112, 298, 120, 30, -34)}
+  ${band(204, 354, 292, 44, -6)}
+  ${band(200, 400, 250, 46, 6)}
+  ${band(200, 442, 176, 38, -3)}
+  ${band(262, 212, 140, 22, -12)}
+  </g>
+  </g>
+  <path d="${MUMMY_HEAD}" fill="none" stroke="#2B2350" stroke-width="6" stroke-linejoin="round"/>
+  <g fill="none" stroke="#2B2350" stroke-width="5">
+    <ellipse cx="148" cy="222" rx="30" ry="24"/>
+    <ellipse cx="252" cy="222" rx="30" ry="24"/>
+    <ellipse cx="200" cy="312" rx="34" ry="18"/>
+  </g>
+</svg>`);
+
+// The loose end, in the same 400x480 box so it lines up with wraps.svg; it pulses when the mouth opens.
+put("mummy-009/art/loose-strip.svg", `
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 480" width="400" height="480">
+  <path d="M336,352 C374,366 382,396 364,418 C348,438 356,452 372,458" fill="none" stroke="#2B2350" stroke-width="40" stroke-linecap="round"/>
+  <path d="M336,352 C374,366 382,396 364,418 C348,438 356,452 372,458" fill="none" stroke="#ECE2C6" stroke-width="30" stroke-linecap="round"/>
+  <path d="M340,346 C380,360 388,394 370,416" fill="none" stroke="#C3B38C" stroke-width="2.5" stroke-dasharray="16 10"/>
+  <path d="M372,470 L366,478 M382,466 L384,476 M362,466 L352,472" fill="none" stroke="#C3B38C" stroke-width="3" stroke-linecap="round"/>
+</svg>`);
+
+const EAR = `<path d="M36,196 C40,130 58,66 92,16 C130,52 164,110 178,186 Z" fill="#24202E" stroke="#B7AEDB" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M54,150 C60,110 72,76 88,46" fill="none" stroke="#5A5070" stroke-width="7" stroke-linecap="round"/>
+    <path d="M70,176 C74,134 86,96 100,66 C120,94 138,130 148,170 Z" fill="#E88AA8" stroke="#1A1622" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M100,160 L106,128 L112,162 M122,166 L128,140 L134,168" fill="none" stroke="#F8DCE6" stroke-width="3" stroke-linecap="round"/>`;
+put("cat-010/art/ears.svg", `
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200" width="400" height="200">
+  <g>${EAR}</g>
+  <g transform="translate(400,0) scale(-1,1)">${EAR}</g>
+</svg>`);
+
+const WHISK = ["M160,70 C120,60 70,52 22,50", "M160,82 C112,82 66,86 18,92", "M160,94 C118,102 76,116 34,132"];
+const whiskers = (stroke, width) => WHISK.map((d) => `<path d="${d}"/>`).join("")
+  .replace(/^/, `<g fill="none" stroke="${stroke}" stroke-width="${width}" stroke-linecap="round">`) + "</g>";
+put("cat-010/art/whiskers.svg", `
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 160" width="400" height="160">
+  ${whiskers("#2B2350", 9)}${whiskers("#F4F1FF", 4)}
+  <g transform="translate(400,0) scale(-1,1)">${whiskers("#2B2350", 9)}${whiskers("#F4F1FF", 4)}</g>
+  <path d="M200,72 L200,84 M200,84 C194,96 180,96 176,88 M200,84 C206,96 220,96 224,88" fill="none" stroke="#2B2350" stroke-width="4" stroke-linecap="round"/>
+  <path d="M182,52 C182,42 218,42 218,52 C218,62 207,70 200,73 C193,70 182,62 182,52 Z" fill="#E88AA8" stroke="#2B2350" stroke-width="4" stroke-linejoin="round"/>
+</svg>`);
+
+const HORN = `<path d="M84,192 C78,150 56,108 52,64 C50,40 58,22 70,10 C80,52 104,90 132,122 C150,144 160,168 160,192 Z" fill="#D8323C" stroke="#2B2350" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M150,188 C148,160 132,134 110,108 C130,126 146,146 154,168 Z" fill="#9C1B2A"/>
+    <path d="M80,150 C98,142 118,140 140,144 M68,108 C82,100 96,98 110,100" fill="none" stroke="#9C1B2A" stroke-width="4" stroke-linecap="round"/>
+    <path d="M74,170 C68,130 60,96 62,56" fill="none" stroke="#FF8D86" stroke-width="7" stroke-linecap="round"/>`;
+put("devil-011/art/horns.svg", `
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200" width="400" height="200">
+  <g transform="translate(20,0)">${HORN}</g>
+  <g transform="translate(380,0) scale(-1,1)">${HORN}</g>
+</svg>`);
+
+// Six-armed ice crystal with a V branch on each arm, outlined so it reads on pale frost.
+const flake = (cx, cy, r) => {
+  let d = "";
+  for (let k = 0; k < 6; k++) {
+    const a = (Math.PI / 3) * k;
+    const x = (t) => r1(cx + Math.cos(a) * t), y = (t) => r1(cy + Math.sin(a) * t);
+    const bx = r1(cx + Math.cos(a) * r * 0.55), by = r1(cy + Math.sin(a) * r * 0.55);
+    const b = (s) => `M${bx},${by} L${r1(bx + Math.cos(a + s) * r * 0.32)},${r1(by + Math.sin(a + s) * r * 0.32)}`;
+    d += `M${cx},${cy} L${x(r)},${y(r)} ${b(0.7)} ${b(-0.7)} `;
+  }
+  return `<path d="${d.trim()}" fill="none" stroke="#6F9BD1" stroke-width="6" stroke-linecap="round"/><path d="${d.trim()}" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/>`;
+};
+const FROST = `<path d="M0,0 L320,0 L312,10 C292,16 276,8 262,22 L254,60 L244,26 C226,34 210,28 196,44 L188,100 L176,48 C160,58 144,52 132,70 L124,132 L112,78 C96,90 84,88 74,104 C62,118 70,138 56,150 C44,162 30,156 22,176 C16,196 24,220 12,240 L8,300 L0,316 Z" fill="#E4F1FF" fill-opacity="0.9" stroke="#8DB4E2" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M0,0 L204,0 C172,20 142,16 120,40 C96,62 72,58 56,84 C40,108 30,122 0,142 Z" fill="#F7FBFF" fill-opacity="0.85"/>
+    <path d="M254,54 L250,30 M188,92 L184,60 M124,124 L120,90" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+    ${flake(72, 52, 30)}${flake(156, 24, 15)}${flake(34, 122, 17)}${flake(232, 14, 10)}
+    <g fill="#FFFFFF"><circle cx="110" cy="40" r="3"/><circle cx="20" cy="60" r="2.5"/><circle cx="206" cy="30" r="2.5"/><circle cx="48" cy="196" r="2.5"/></g>`;
+put("frost-012/art/frost-left.svg", `
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" width="320" height="320">
+  ${FROST}
+</svg>`);
+put("frost-012/art/frost-right.svg", `
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" width="320" height="320">
+  <g transform="translate(320,0) scale(-1,1)">${FROST}</g>
+</svg>`);
+
 console.log("wrote source SVGs");

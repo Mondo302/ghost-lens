@@ -5,7 +5,8 @@ import { readdirSync, readFileSync, statSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
-const IDS = ["ghost-001", "pumpkin-002", "vampire-003", "skeleton-004", "witch-005", "neon-006", "web-007", "zombie-008"];
+const IDS = ["ghost-001", "pumpkin-002", "vampire-003", "skeleton-004", "witch-005", "neon-006", "web-007", "zombie-008",
+  "mummy-009", "cat-010", "devil-011", "frost-012"];
 const ANCHORS = ["head", "forehead", "eyes", "leftEye", "rightEye", "nose", "mouth", "chin", "frame-top-left", "frame-top-right"];
 const FILTERS = ["scanlines", "glow", "glitch", "grayscale", "green-grade", "pale"];
 const BANNED = new RegExp(["sn", "ap"].join(""), "i"); // brand word kept out of every lens file
@@ -63,8 +64,10 @@ if (catalog) {
   const ids = catalog.map((c) => c.id);
   if (JSON.stringify(ids.sort()) === JSON.stringify([...IDS].sort())) ok(); else fail(`catalog ids ${ids}`);
   for (const c of catalog) {
-    const keys = Object.keys(c).sort().join(",");
+    const keys = Object.keys(c).filter((k) => k !== "scheduled").sort().join(",");
+    const day = /^\d{4}-\d{2}-\d{2}$/;
     if (keys !== "author,category,createdAt,id,license,name,pack,thumbnail") fail(`catalog ${c.id}: keys ${keys}`);
+    else if ("scheduled" in c && !(day.test(c.scheduled?.from) && day.test(c.scheduled?.to) && c.scheduled.from <= c.scheduled.to)) fail(`catalog ${c.id}: bad scheduled ${JSON.stringify(c.scheduled)}`);
     else if (c.thumbnail !== `/media/${c.id}/thumb.png` || c.pack !== `/media/${c.id}/lens.json` || c.license !== "CC0" || c.author !== "Ghost Lens team") fail(`catalog ${c.id}: values`);
     else ok();
   }

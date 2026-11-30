@@ -12,8 +12,20 @@ import {
 
 type Props = { selected: string | null; onPick: (lens: Lens) => void; onClose: () => void };
 
+// Remember what had focus when a dialog opened and hand focus back to it when the dialog goes away.
+// The parent unmounts the dialog on close, so the browser's own focus restore can't be relied on.
+export function useReturnFocus() {
+  useEffect(() => {
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    return () => {
+      if (opener?.isConnected) opener.focus();
+    };
+  }, []);
+}
+
 export function CatalogSheet({ selected, onPick, onClose }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
+  useReturnFocus();
   const [top, setTop] = useState<Lens[] | null>(null);
   const [scheduled, setScheduled] = useState<Lens[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -57,7 +69,7 @@ export function CatalogSheet({ selected, onPick, onClose }: Props) {
   }
 
   return (
-    <dialog ref={ref} className="sheet" aria-labelledby="catalog-title" onClose={onClose} onCancel={onClose}>
+    <dialog ref={ref} className="sheet" aria-labelledby="catalog-title" onClose={onClose}>
       <div className="sheet-head">
         <h2 id="catalog-title">Lenses</h2>
         <button className="icon-btn" aria-label="Close lenses" onClick={() => ref.current?.close()}>

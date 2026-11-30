@@ -45,19 +45,22 @@ export function Landing({ onStart, starting, problem }: Props) {
   );
 }
 
-// Our own mark: a simple sheet-ghost silhouette drawn from basic shapes.
+// Our own mark: a draped sheet ghost with a tilted head and a soft, uneven hem that trails to one side.
+// Face holes follow the Ghost lens art (two tall eyes and an "o" mouth); one orange cheek is the brand accent.
 export function GhostGlyph({ size = 72 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" role="img" aria-label="">
-      <path
-        d="M32 6c-12 0-20 9-20 21v29l6-5 7 5 7-5 7 5 7-5 6 5V27C52 15 44 6 32 6z"
-        fill="#F4F1FF"
-      />
-      <g className="ghost-eyes">
-        <ellipse cx="25" cy="28" rx="3.5" ry="5" fill="#12101F" />
-        <ellipse cx="39" cy="28" rx="3.5" ry="5" fill="#12101F" />
+      <path d="M29 6C17 6 11.5 16 12 28C12.5 38 10 47 5.5 55.5C9.5 58.5 13.5 54 17.5 57C21.5 60 25 55 29.5 58.5C34 62 37.5 55.5 42.5 57.5C47 59.5 51 55 57 59.5C54.5 52 51 44 50 34C49 18 42 6 29 6Z" fill="#F4F1FF" />
+      <path d="M41 14C46 21 47 31 47 40C47.5 47 50 53 54 57.5C50.5 56.5 48 57.5 45.5 58C43.5 50 42.5 42 43 33C43.5 26 43 19 41 14Z" fill="#D9D2F4" />
+      <path d="M20 13.5C22.5 11 25.5 10 28.5 10" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" />
+      <g transform="rotate(-9 30 31)">
+        <g className="ghost-eyes">
+          <ellipse cx="24.5" cy="27" rx="3.2" ry="4.4" fill="#2B2350" />
+          <ellipse cx="35.5" cy="27" rx="3.2" ry="4.4" fill="#2B2350" />
+        </g>
+        <ellipse cx="30" cy="37" rx="2.3" ry="3.1" fill="#2B2350" />
+        <circle cx="40.5" cy="33.5" r="2.1" fill="#FF8A1F" />
       </g>
-      <ellipse cx="32" cy="40" rx="4" ry="3" fill="#FF8A1F" />
     </svg>
   );
 }

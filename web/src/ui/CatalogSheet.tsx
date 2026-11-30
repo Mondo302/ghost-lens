@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   getCategories,
   getCategoryLenses,
@@ -90,7 +90,7 @@ export function CatalogSheet({ selected, onPick, onClose }: Props) {
   const [announce, setAnnounce] = useState("");
   useEffect(() => {
     const n = results?.length ?? 0;
-    const text = results && resultsFor ? `${n} ${n === 1 ? "lens matches" : "lenses match"} â€œ${resultsFor}â€` : "";
+    const text = results && resultsFor ? `${n} ${n === 1 ? "lens matches" : "lenses match"} “${resultsFor}”` : "";
     const t = setTimeout(() => setAnnounce(text), 600);
     return () => clearTimeout(t);
   }, [results, resultsFor]);
@@ -170,7 +170,7 @@ export function CatalogSheet({ selected, onPick, onClose }: Props) {
         results.length ? (
           <Grid lenses={results} selected={selected} onPick={onPick} />
         ) : (
-          <p className="empty">No lenses match â€œ{resultsFor || category}â€. Try â€œghostâ€, or pick a category.</p>
+          <p className="empty">No lenses match “{resultsFor || category}”. Try “ghost”, or pick a category.</p>
         )
       ) : top === null ? (
         <Skeleton />

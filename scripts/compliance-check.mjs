@@ -16,11 +16,14 @@ const root = resolve(process.argv[2] ?? join(dirname(fileURLToPath(import.meta.u
 const W = "sn" + "ap";
 // CSS's own scroll-snap properties (scroll-snap-type, scroll-snap-align, scroll-snap-stop) are not the brand.
 const TRADEMARK = new RegExp(`(?<!scroll-)\\b${W}\\b|${W}chat`, "i");
+// U+00E2 U+20AC starts every curly quote or dash that was saved as UTF-8 and re-read as Windows-1252.
+// Built from escapes so this file never contains it.
+const MOJIBAKE = new RegExp(String.fromCharCode(0xe2, 0x20ac));
 
 // Files allowed to name the resurrected app (README "what this resurrects" + "Not affiliated",
 // NOTICE upstream credit) and the team's source pack. Paths are repo-relative, forward slashes.
 const TRADEMARK_ALLOW = new Set(["README.md", "NOTICE.md", "docs/project-pack.md"]);
-const SKIP_DIRS = new Set(["node_modules", "dist", ".git", "coverage"]);
+const SKIP_DIRS = new Set(["node_modules", "dist", ".git", "coverage", "test-results", "playwright-report"]);
 const SKIP_FILES = new Set(["package-lock.json"]);
 const BINARY_EXT = /\.(png|webp|jpe?g|gif|ico|woff2?|ttf|otf|mp4|webm|mov|mp3|wav|zip|gz|pdf|task|tflite|wasm|sqlite|db)$/i;
 const MAX_BYTES = 2 * 1024 * 1024;
@@ -68,6 +71,9 @@ for (const f of files) {
     for (const [label, re] of SECRETS) {
       if (re.test(line)) findings.push(`(c) possible secret (${label}): ${f.rel}:${i + 1}`);
     }
+    // (e) Text saved in the wrong encoding: UTF-8 read as Windows-1252 turns curly quotes and dashes into garbage.
+    // It shipped once (2026-12-01, the search announcement) and only a browser test caught it.
+    if (MOJIBAKE.test(line)) findings.push(`(e) garbled text (wrong encoding): ${f.rel}:${i + 1}`);
   });
 }
 

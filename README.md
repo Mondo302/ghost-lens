@@ -5,25 +5,41 @@ A browser-based webcam lens app. It is a resurrection of the discontinued Snap C
 
 Open the page, allow your camera, pick a lens, and the effect follows your face live. No install, no account.
 
-**Demo:** TBD
+**Live demo:** https://mondo302.github.io/ghost-lens/
 
 ## Privacy
 Your video is processed in your browser and never leaves your device. The only thing ever uploaded is a lens pack
-you choose to publish.
+you choose to publish (only when you run the server; the live demo publishes nothing).
 
-## Run it locally
+## Two ways to run it
+The web client has two modes, chosen at build time by `VITE_API_URL`:
+
+- **Static demo** (`VITE_API_URL` unset or empty). This is the live demo on GitHub Pages. The 8 built-in lenses
+  are copied into the site at build time (`web/scripts/copy-lenses.mjs` into `web/public/lenses/`, which is
+  generated and gitignored). Browsing, categories and search run in the browser. "Try your own lens" checks a
+  lens.json and its images on your device and adds the lens to your tray for this visit only: it is not
+  published, and nobody else sees it.
+- **Self-hosted with the server** (`VITE_API_URL` set). Adds what needs a server: a shared catalog, publishing
+  new lenses for everyone, and reporting a lens.
+
 Requires Node 24.
 
 ```bash
-# API (port 8787)
-cd server && npm install && npm start
-
-# Web client (port 5173), in a second terminal
+# Static demo only (port 5173)
 cd web && npm install && npm run dev
 ```
 
-The web client reads the API address from `VITE_API_URL` (for example `VITE_API_URL=http://localhost:8787` in
-`web/.env.local`).
+```bash
+# With the server: API on port 8787
+cd server && npm install && npm start
+# then, in a second terminal, point the web client at it
+cd web && echo VITE_API_URL=http://localhost:8787 > .env.local && npm run dev
+```
+
+Build the static site the way GitHub Pages does (`.github/workflows/pages.yml`, on every push to main):
+`VITE_BASE=/ghost-lens/ npm run build` in `web/`, then `npx vite preview --base /ghost-lens/`. The build also
+writes `404.html` (a copy of `index.html`, so deep links load the app) and adds a Content-Security-Policy.
+Pages must be set to "GitHub Actions" as its source in the repository settings.
 
 Compliance check (also runs in CI): `node scripts/compliance-check.mjs`
 

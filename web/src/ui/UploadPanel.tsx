@@ -1,18 +1,19 @@
 import { useEffect, useRef, useState } from "react";
-import { uploadLens, type Lens } from "../api/catalog";
+import { STATIC_MODE, uploadLens, type Lens } from "../api/catalog";
 import { validateLensPack } from "../lens/engine";
 import { CloseIcon } from "./CatalogSheet";
 
 const MAX_BYTES = 2 * 1024 * 1024;
 const MAX_LAYERS = 8;
 const IMAGE_NAME = /^[a-z0-9-]+\.(png|webp)$/;
+const SCRIPT_MESSAGE = "The pack contains script code, which is not allowed.";
 
 type Props = {
   onPublished: (lens: Lens) => void;
   onClose: () => void;
 };
 
-// Client-side checks per the contract's upload limits. The server checks again.
+// Client-side checks per the contract's upload limits. In API mode the server checks again.
 export async function checkPack(pack: File | null, images: File[]): Promise<string[]> {
   const errors: string[] = [];
   if (!pack) return ["Choose a lens.json file."];
@@ -24,7 +25,8 @@ export async function checkPack(pack: File | null, images: File[]): Promise<stri
       errors.push(`“${img.name}” is not allowed. Images must be .png or .webp, named with lowercase letters, digits and dashes.`);
   }
   const text = await pack.text();
-  if (/<script|javascript:/i.test(text)) errors.push("The pack contains script code, which is not allowed.");
+  const hasScript = /<script|javascript:/i.test(text);
+  if (hasScript) errors.push(SCRIPT_MESSAGE);
   let json: unknown;
   try {
     json = JSON.parse(text);
@@ -41,8 +43,72 @@ export async function checkPack(pack: File | null, images: File[]): Promise<stri
     }
   }
   const r = validateLensPack(json);
-  if (!r.ok) errors.push(...r.errors);
-  return errors;
+  // One plain sentence per problem: the validator's own script message repeats ours.
+  if (!r.ok) errors.push(...r.errors.filter((m) => !(hasScript && /script/i.test(m))));
+  return [...new Set(errors)];
+}
+
+// A lens tried from the person's own files: images become object URLs, nothing leaves the device.
+function localLens(json: unknown, images: File[]): Lens {
+  const p = json as { id?: string; name?: string; category?: string };
+  const urls: Record<string, string> = {};
+  for (const f of images) urls[f.name] = URL.createObjectURL(f);
+  const first = images[0];
+  return {
+    id: `local-${p.id ?? "lens"}-${Date.now()}`,
+    name: p.name ?? "Your lens",
+    category: p.category ?? "Yours",
+    thumbnail: first ? urls[first.name] : "",
+    pack: "",
+    author: "You",
+    license: "",
+    createdAt: new Date().toISOString(),
+    local: { pack: json, images: urls },
+  };
+}
+
+// Our own file picker: a styled button opens the hidden input; chosen names show in our text.
+function FilePick(props: {
+  id: string;
+  label: string;
+  button: string;
+  accept: string;
+  multiple?: boolean;
+  files: File[];
+  onPick: (files: File[]) => void;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  return (
+    <div className="field">
+      <label className="field-label" htmlFor={props.id}>
+        {props.label}
+      </label>
+      <input
+        ref={input}
+        id={props.id}
+        type="file"
+        className="visually-hidden"
+        tabIndex={-1}
+        accept={props.accept}
+        multiple={props.multiple}
+        onChange={(e) => props.onPick(Array.from(e.target.files ?? []))}
+      />
+      <div className="file-pick">
+        <button
+          type="button"
+          className="chip-toggle"
+          aria-label={`${props.button} (${props.label})`}
+          aria-describedby={`${props.id}-names`}
+          onClick={() => input.current?.click()}
+        >
+          {props.button}
+        </button>
+        <span className="file-names" id={`${props.id}-names`}>
+          {props.files.length ? props.files.map((f) => f.name).join(", ") : "Nothing chosen yet"}
+        </span>
+      </div>
+    </div>
+  );
 }
 
 export function UploadPanel({ onPublished, onClose }: Props) {
@@ -55,13 +121,19 @@ export function UploadPanel({ onPublished, onClose }: Props) {
 
   useEffect(() => ref.current?.showModal(), []);
 
-  async function publish(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     const problems = await checkPack(pack, images);
     if (problems.length) {
       setErrors(problems);
       setBusy(false);
+      return;
+    }
+    if (STATIC_MODE) {
+      setBusy(false);
+      setErrors([]);
+      onPublished(localLens(JSON.parse(await pack!.text()), images));
       return;
     }
     const r = await uploadLens(pack!, images);
@@ -72,11 +144,21 @@ export function UploadPanel({ onPublished, onClose }: Props) {
     } else setErrors([r.error]);
   }
 
+  const title = STATIC_MODE ? "Try your own lens" : "Publish a lens";
   return (
-    <dialog ref={ref} className="sheet" aria-labelledby="upload-title" onClose={onClose} onCancel={onClose}>
+    <dialog
+      ref={ref}
+      className="sheet"
+      aria-labelledby="upload-title"
+      onClose={onClose}
+      onCancel={onClose}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") ref.current?.close();
+      }}
+    >
       <div className="sheet-head">
-        <h2 id="upload-title">Publish a lens</h2>
-        <button className="icon-btn" aria-label="Close publishing" onClick={() => ref.current?.close()}>
+        <h2 id="upload-title">{title}</h2>
+        <button className="icon-btn" aria-label={STATIC_MODE ? "Close" : "Close publishing"} onClick={() => ref.current?.close()}>
           <CloseIcon />
         </button>
       </div>
@@ -88,19 +170,25 @@ export function UploadPanel({ onPublished, onClose }: Props) {
           </button>
         </div>
       ) : (
-        <form onSubmit={publish} className="upload">
+        <form onSubmit={submit} className="upload">
+          {STATIC_MODE ? <p className="help">Your lens stays on this device; it is not published.</p> : null}
+          <FilePick
+            id="pack-file"
+            label="Lens file (lens.json)"
+            button="Choose lens.json"
+            accept=".json,application/json"
+            files={pack ? [pack] : []}
+            onPick={(f) => setPack(f[0] ?? null)}
+          />
           <div className="field">
-            <label htmlFor="pack-file">Lens file (lens.json)</label>
-            <input id="pack-file" type="file" accept=".json,application/json" onChange={(e) => setPack(e.target.files?.[0] ?? null)} />
-          </div>
-          <div className="field">
-            <label htmlFor="pack-images">Images (.png or .webp)</label>
-            <input
+            <FilePick
               id="pack-images"
-              type="file"
+              label="Images (.png or .webp)"
+              button="Choose images"
               accept=".png,.webp,image/png,image/webp"
               multiple
-              onChange={(e) => setImages(Array.from(e.target.files ?? []))}
+              files={images}
+              onPick={setImages}
             />
             <p className="help">Up to 2 MB in total and 8 layers. Only images you drew yourself.</p>
           </div>
@@ -112,7 +200,7 @@ export function UploadPanel({ onPublished, onClose }: Props) {
             </ul>
           ) : null}
           <button type="submit" className="btn-primary" disabled={busy} aria-busy={busy}>
-            {busy ? "Publishing…" : "Publish"}
+            {STATIC_MODE ? (busy ? "Checking…" : "Try it on") : busy ? "Publishing…" : "Publish"}
           </button>
         </form>
       )}

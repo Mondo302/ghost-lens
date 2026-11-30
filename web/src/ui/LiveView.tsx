@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getTop, mediaUrl, type Lens } from "../api/catalog";
+import { STATIC_MODE, getTop, mediaUrl, type Lens } from "../api/catalog";
 import { createLensEngine, validateLensPack, type EngineStatus, type LensEngine } from "../lens/engine";
 import { CatalogSheet } from "./CatalogSheet";
 import { CapturePreview, type Capture } from "./CapturePreview";
@@ -73,10 +73,14 @@ export function LiveView({ stream, onCameraLost }: Props) {
     if (!engine) return;
     if (!lens) return engine.setLens(null, "");
     try {
-      const json: unknown = await (await fetch(mediaUrl(lens.pack))).json();
+      const local = lens.local;
+      const json: unknown = local ? local.pack : await (await fetch(mediaUrl(lens.pack))).json();
       const checked = validateLensPack(json);
       if (!checked.ok) throw new Error(checked.errors.join("; "));
-      await engine.setLens(checked.pack, mediaUrl(lens.pack.replace(/[^/]+$/, "")));
+      await engine.setLens(
+        checked.pack,
+        local ? (src) => local.images[src] ?? "" : mediaUrl(lens.pack.replace(/[^/]+$/, "")),
+      );
     } catch {
       setStatus("lens-error");
     }
@@ -187,7 +191,7 @@ export function LiveView({ stream, onCameraLost }: Props) {
             <span className="capture-core" aria-hidden="true" />
           </button>
           <button className="chip-toggle" onClick={() => setSheet("upload")}>
-            Upload
+            {STATIC_MODE ? "Try your own lens" : "Upload"}
           </button>
         </div>
       </footer>

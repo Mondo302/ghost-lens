@@ -4,11 +4,12 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc -b && vite build",
+    "dev": "npm run lenses && vite",
+    "build": "npm run lenses && tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "lenses": "node scripts/copy-lenses.mjs"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "^0.10.35",

@@ -23,7 +23,9 @@ export type EngineStatus = "loading-tracker" | "ready" | "no-face" | "face" | "l
 
 export interface LensEngine {
   start(video: HTMLVideoElement, canvas: HTMLCanvasElement): Promise<void>;
-  setLens(pack: LensPack | null, assetBaseUrl: string): Promise<void>;
+  // assets: a base URL the sprite names resolve against, or a function from sprite name to URL
+  // (used for a lens tried from local files, whose images are object URLs).
+  setLens(pack: LensPack | null, assets: string | ((src: string) => string)): Promise<void>;
   setStill(still: boolean): void;
   stop(): void;
   onStatus(cb: (s: EngineStatus) => void): void;
@@ -218,17 +220,20 @@ export function createLensEngine(): LensEngine {
       raf = requestAnimationFrame(frame);
     },
 
-    async setLens(pack, assetBaseUrl) {
+    async setLens(pack, assets) {
       const token = ++lensToken;
       smoothed = [];
       if (!pack) { lens = null; return; }
       const v = validateLensPack(pack);
       if (!v.ok) { lens = null; emit("lens-error"); return; }
-      const base = assetBaseUrl.endsWith("/") ? assetBaseUrl : `${assetBaseUrl}/`;
+      const resolve =
+        typeof assets === "function"
+          ? assets
+          : (src: string) => new URL(src, new URL(assets.endsWith("/") ? assets : `${assets}/`, location.href)).href;
       try {
         const entries = await Promise.all(
           v.pack.layers.map(async (l, i) =>
-            l.type === "sprite" ? ([i, await loadImage(new URL(l.src, new URL(base, location.href)).href)] as const) : null),
+            l.type === "sprite" ? ([i, await loadImage(resolve(l.src))] as const) : null),
         );
         if (token !== lensToken) return; // a newer setLens won
         const images = new Map<number, HTMLImageElement>();

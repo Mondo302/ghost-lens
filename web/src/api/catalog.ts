@@ -1,4 +1,8 @@
 // Typed client for the catalog API in docs/CONTRACT.md.
+// Two modes, chosen at build time: API mode when VITE_API_URL is set (self-hosted server), static mode
+// when it is unset or empty (the GitHub Pages demo: built-in lenses served from the site, no publishing).
+import { staticCatalog, staticMediaUrl } from "./static-catalog";
+
 export type Lens = {
   id: string;
   name: string;
@@ -8,11 +12,37 @@ export type Lens = {
   author: string;
   license: string;
   createdAt: string;
+  // A lens the person tried from their own files: kept in memory for this session only.
+  local?: { pack: unknown; images: Record<string, string> };
 };
 export type Category = { id: string; name: string; count: number };
 export type Result<T> = { data: T; offline: boolean };
 
-export const API_URL: string = (import.meta.env.VITE_API_URL as string | undefined) ?? "http://localhost:8787";
+export const API_URL: string = ((import.meta.env.VITE_API_URL as string | undefined) ?? "").replace(/\/+$/, "");
+export const STATIC_MODE = API_URL === "";
+const BASE = import.meta.env.BASE_URL;
+
+let staticLoad: Promise<ReturnType<typeof staticCatalog>> | null = null;
+function loadStatic() {
+  staticLoad ??= fetch(BASE + "lenses/catalog.json")
+    .then((r) => {
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return r.json() as Promise<Lens[]>;
+    })
+    .then(staticCatalog)
+    .catch((e: unknown) => {
+      staticLoad = null; // allow a retry
+      throw e;
+    });
+  return staticLoad;
+}
+async function fromStatic<T>(pick: (c: ReturnType<typeof staticCatalog>) => T, empty: T): Promise<Result<T>> {
+  try {
+    return { data: pick(await loadStatic()), offline: false };
+  } catch {
+    return { data: empty, offline: true };
+  }
+}
 const CACHE_KEY = "ghost-lens:catalog:v1";
 
 type Cache = { top: Lens[]; categories: Category[]; scheduled: Lens[] };
@@ -34,7 +64,8 @@ function writeCache(patch: Partial<Cache>) {
   }
 }
 
-export const mediaUrl = (path: string) => (path.startsWith("http") ? path : API_URL + path);
+export const mediaUrl = (path: string) =>
+  STATIC_MODE ? staticMediaUrl(path, BASE) : /^(https?:|blob:|data:)/.test(path) ? path : API_URL + path;
 
 async function getJson<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(API_URL + path, init);
@@ -43,6 +74,7 @@ async function getJson<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export async function health(): Promise<boolean> {
+  if (STATIC_MODE) return (await fromStatic(() => true, false)).data;
   try {
     return (await getJson<{ ok: boolean }>("/health")).ok === true;
   } catch {
@@ -51,6 +83,7 @@ export async function health(): Promise<boolean> {
 }
 
 export async function getTop(): Promise<Result<Lens[]>> {
+  if (STATIC_MODE) return fromStatic((c) => c.top(), []);
   try {
     const { lenses } = await getJson<{ lenses: Lens[] }>("/vc/v1/explorer/top");
     writeCache({ top: lenses });
@@ -61,6 +94,7 @@ export async function getTop(): Promise<Result<Lens[]>> {
 }
 
 export async function getCategories(): Promise<Result<Category[]>> {
+  if (STATIC_MODE) return fromStatic((c) => c.categories(), []);
   try {
     const { categories } = await getJson<{ categories: Category[] }>("/vc/v1/explorer/categories");
     writeCache({ categories });
@@ -71,6 +105,7 @@ export async function getCategories(): Promise<Result<Category[]>> {
 }
 
 export async function getCategoryLenses(category: string): Promise<Result<Lens[]>> {
+  if (STATIC_MODE) return fromStatic((c) => c.byCategory(category), []);
   try {
     const q = encodeURIComponent(category);
     const { lenses } = await getJson<{ lenses: Lens[] }>(`/vc/v1/explorer/category/lenses?category=${q}`);
@@ -82,6 +117,7 @@ export async function getCategoryLenses(category: string): Promise<Result<Lens[]
 }
 
 export async function search(query: string): Promise<Result<Lens[]>> {
+  if (STATIC_MODE) return fromStatic((c) => c.search(query), []);
   try {
     const { lenses } = await getJson<{ lenses: Lens[] }>("/vc/v1/explorer/search", {
       method: "POST",
@@ -99,6 +135,7 @@ export async function search(query: string): Promise<Result<Lens[]>> {
 }
 
 export async function getScheduled(): Promise<Result<Lens[]>> {
+  if (STATIC_MODE) return { data: [], offline: false };
   try {
     const { lenses } = await getJson<{ lenses: Lens[] }>("/vc/v1/explorer/scheduled");
     writeCache({ scheduled: lenses });
@@ -111,6 +148,7 @@ export async function getScheduled(): Promise<Result<Lens[]>> {
 export type UploadResult = { ok: true; lens: Lens } | { ok: false; error: string };
 
 export async function uploadLens(pack: File, images: File[]): Promise<UploadResult> {
+  if (STATIC_MODE) return { ok: false, error: "This demo has no server, so lenses cannot be published." };
   const form = new FormData();
   form.append("pack", pack, "lens.json");
   for (const img of images) form.append(img.name, img, img.name);
@@ -131,6 +169,7 @@ export async function uploadLens(pack: File, images: File[]): Promise<UploadResu
 }
 
 export async function reportLens(id: string, reason: string): Promise<boolean> {
+  if (STATIC_MODE) return false;
   try {
     const res = await fetch(API_URL + "/vc/v1/reporting/lens", {
       method: "POST",

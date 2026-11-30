@@ -1,0 +1,14 @@
+{
+  "enabled": true,
+  "name": "Validate lens pack on save",
+  "description": "When a lens.json under lenses/ is saved, run the lens pack validator tests (web/src/lens, which call validateLensPack on every built-in pack) and report any schema errors.",
+  "version": "1",
+  "when": {
+    "type": "fileEdited",
+    "patterns": ["lenses/**/lens.json"]
+  },
+  "then": {
+    "type": "runCommand",
+    "command": "npm --prefix web exec -- vitest run src/lens"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "enabled": true,
+  "name": "Compliance check (run before every commit)",
+  "description": "Manual trigger. Run before committing: fails on banned third-party trademark words outside README.md/NOTICE.md, .kiro in any .gitignore, likely secrets, or a missing/non-MIT LICENSE. CI runs the same script on every push.",
+  "version": "1",
+  "when": {
+    "type": "userTriggered"
+  },
+  "then": {
+    "type": "runCommand",
+    "command": "node scripts/compliance-check.mjs"
+  }
+}

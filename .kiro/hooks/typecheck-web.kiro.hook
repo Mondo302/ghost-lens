@@ -1,0 +1,14 @@
+{
+  "enabled": true,
+  "name": "Typecheck web on save",
+  "description": "When a TypeScript file in web/ is saved, run the TypeScript compiler with no emit and report errors.",
+  "version": "1",
+  "when": {
+    "type": "fileEdited",
+    "patterns": ["web/src/**/*.ts", "web/src/**/*.tsx"]
+  },
+  "then": {
+    "type": "runCommand",
+    "command": "npm --prefix web exec -- tsc -b --noEmit"
+  }
+}

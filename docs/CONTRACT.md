@@ -4,8 +4,9 @@ Every engineer builds against this file. If you need to change it, say so in you
 Source of truth for product decisions: docs/project-pack.md (the team's project pack).
 
 ## Hard rules (contest compliance)
-- Never write the words "Snap", "Snapchat" or "Snap Camera" anywhere in code, UI, lens files, art or comments.
-  The ONLY allowed place is README.md's short "what this resurrects" and "Not affiliated" sections (lead writes those).
+- Never write the resurrected app's name or its parent company's trademarks anywhere in code, UI, lens files, art or
+  comments (scripts/compliance-check.mjs enforces this). The ONLY allowed places are README.md's short "what this
+  resurrects" and "Not affiliated" sections, and the upstream repo names in NOTICE.md.
 - All lens art is original, drawn by us (SVG source -> PNG). No copied images, logos or characters from anywhere.
 - No secrets in the repo. No API keys are needed.
 - `.kiro/` is committed and never in .gitignore.

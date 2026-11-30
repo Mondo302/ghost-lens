@@ -1,0 +1,14 @@
+{
+  "name": "ghost-lens",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "node scripts/build-web.mjs",
+    "start": "node scripts/start.mjs",
+    "test": "npm --prefix web test && npm --prefix server test",
+    "check": "node scripts/compliance-check.mjs && npm test && npm run build"
+  }
+}

@@ -13,12 +13,41 @@ export const MAX_UPLOAD_BYTES = 2 * 1024 * 1024;
 const SAFE_ID = /^[a-z0-9][a-z0-9-]{0,80}$/;
 const SAFE_FILE = /^[a-z0-9][a-z0-9-]*\.(png|webp|json)$/;
 
+// MediaPipe loads its wasm loader and wasm from jsDelivr and the face model from Google Storage
+// (web/src/lens/engine.ts); everything else is same origin.
+export const CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net",
+  "connect-src 'self' https://cdn.jsdelivr.net https://storage.googleapis.com",
+  "img-src 'self' data: blob:",
+  "media-src 'self' blob: mediastream:",
+  "worker-src 'self' blob:",
+  "style-src 'self'",
+  "style-src-attr 'unsafe-inline'",
+  "font-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
+const SECURITY_HEADERS = {
+  "Content-Security-Policy": CSP,
+  "Permissions-Policy": "camera=(self), microphone=(), geolocation=()",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Cross-Origin-Opener-Policy": "same-origin",
+};
+
 export const slug = (s) =>
   String(s).toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "lens";
 
 /**
  * @param {{ lensesDir: string, dataDir: string, webOrigin?: string, uploadsPerHour?: number,
- *           now?: () => Date, log?: (m: string) => void }} opts
+ *           now?: () => Date, log?: (m: string) => void,
+ *           production?: boolean, webDist?: string, trustCf?: boolean }} opts
+ *   production: send CSP and the other security headers.
+ *   webDist: serve this built web client (same origin) with an SPA fallback, if the folder exists.
+ *   trustCf: take the client IP from CF-Connecting-IP (only behind Cloudflare Tunnel, where the
+ *            app listens on 127.0.0.1 and nobody else can reach it).
  */
 export function createApp(opts) {
   const { lensesDir, dataDir } = opts;
@@ -26,6 +55,7 @@ export function createApp(opts) {
   const log = opts.log ?? ((m) => console.log(m));
   const uploadsPerHour = opts.uploadsPerHour ?? 10;
   const uploadsDir = path.join(dataDir, "uploads");
+  const clientIp = (req) => (opts.trustCf && req.get("cf-connecting-ip")?.trim()) || req.ip || "unknown";
   fs.mkdirSync(uploadsDir, { recursive: true });
 
   const db = new DatabaseSync(path.join(dataDir, "catalog.db"));
@@ -72,6 +102,7 @@ export function createApp(opts) {
   const origins = (opts.webOrigin ?? "http://localhost:5173").split(",").map((s) => s.trim()).filter(Boolean);
   app.use(cors({ origin: origins }));
   app.use((_req, res, next) => { res.set("X-Content-Type-Options", "nosniff"); next(); });
+  if (opts.production) app.use((_req, res, next) => { res.set(SECURITY_HEADERS); next(); });
   const json = express.json({ limit: "10kb" });
 
   app.get("/health", (_req, res) => res.json({ ok: true, lenses: db.prepare("SELECT COUNT(*) AS n FROM lenses").get().n }));
@@ -116,7 +147,7 @@ export function createApp(opts) {
   const hits = new Map(); // ip -> upload timestamps (ms) in the last hour, in memory only
   const rateLimit = (req, res, next) => {
     const t = now().getTime();
-    const ip = req.ip ?? "unknown";
+    const ip = clientIp(req);
     const recent = (hits.get(ip) ?? []).filter((x) => t - x < 3_600_000);
     res.set("RateLimit-Limit", String(uploadsPerHour));
     if (recent.length >= uploadsPerHour) {
@@ -186,7 +217,7 @@ export function createApp(opts) {
       log(`upload failed: ${err.message}`);
       return res.status(500).json({ error: "The lens could not be saved; please try again." });
     }
-    log(`upload: stored ${id} from ${req.ip}`);
+    log(`upload: stored ${id} from ${clientIp(req)}`);
     res.status(201).location(`/media/${id}/lens.json`)
       .json({ lens: toLens(db.prepare("SELECT * FROM lenses WHERE id = ?").get(id)) });
   });
@@ -196,7 +227,7 @@ export function createApp(opts) {
     const { id, reason } = req.body ?? {};
     if (typeof id !== "string" || !SAFE_ID.test(id)) return res.status(400).json({ error: "Send the id of the lens you are reporting." });
     if (typeof reason !== "string" || !reason.trim() || reason.length > 500) return res.status(400).json({ error: "Send a reason of 1 to 500 characters." });
-    db.prepare("INSERT INTO reports (lens_id, reason, ip, created_at) VALUES (?,?,?,?)").run(id, reason.trim(), req.ip ?? null, now().toISOString());
+    db.prepare("INSERT INTO reports (lens_id, reason, ip, created_at) VALUES (?,?,?,?)").run(id, reason.trim(), clientIp(req), now().toISOString());
     log(`report: lens ${id}`);
     res.status(202).json({ ok: true });
   });
@@ -210,6 +241,19 @@ export function createApp(opts) {
     if (!full.startsWith(root + path.sep) || !fs.existsSync(full)) return res.status(404).json({ error: "Not found." });
     res.sendFile(full, { dotfiles: "deny", headers: { "Cache-Control": "public, max-age=300" } });
   });
+
+  // ---- built web client (production, same origin) ----
+  const webDist = opts.webDist ? path.resolve(opts.webDist) : null;
+  if (webDist && fs.existsSync(path.join(webDist, "index.html"))) {
+    app.use(express.static(webDist, { index: "index.html", dotfiles: "ignore", fallthrough: true }));
+    // Deep links get the app shell; API, media and file-looking paths keep their JSON 404.
+    app.get(/.*/, (req, res, next) => {
+      if (/^\/(vc|media|health)(\/|$)/.test(req.path) || path.extname(req.path)) return next();
+      res.set("Cache-Control", "no-cache").sendFile(path.join(webDist, "index.html"));
+    });
+  } else if (webDist) {
+    log(`web build not found at ${webDist}; serving the API only`);
+  }
 
   app.use((_req, res) => res.status(404).json({ error: "Not found." }));
   app.use((err, _req, res, _next) => {

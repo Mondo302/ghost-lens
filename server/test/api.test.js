@@ -198,3 +198,89 @@ describe("startup", () => {
     } finally { await s.stop(); }
   });
 });
+
+describe("production serving", () => {
+  let p, webDist;
+  before(async () => {
+    webDist = tmp();
+    fs.writeFileSync(path.join(webDist, "index.html"), "<!doctype html><title>Ghost Lens</title>");
+    fs.mkdirSync(path.join(webDist, "assets"));
+    fs.writeFileSync(path.join(webDist, "assets", "app.js"), "console.log(1)");
+    p = await start(lensesDir, { webDist, production: true });
+  });
+  after(() => p.stop());
+
+  test("serves the built web client at /", async () => {
+    const r = await fetch(p.base + "/");
+    assert.equal(r.status, 200);
+    assert.match(await r.text(), /<title>Ghost Lens<\/title>/);
+  });
+
+  test("serves static assets", async () => {
+    const r = await fetch(p.base + "/assets/app.js");
+    assert.equal(r.status, 200);
+    assert.equal(await r.text(), "console.log(1)");
+  });
+
+  test("falls back to index.html for a deep link", async () => {
+    const r = await fetch(p.base + "/lens/ghost-001", { headers: { accept: "text/html" } });
+    assert.equal(r.status, 200);
+    assert.match(await r.text(), /Ghost Lens/);
+  });
+
+  test("API and media misses stay JSON 404, not the SPA", async () => {
+    for (const u of ["/vc/v1/nope", "/media/nope-1/x.png", "/assets/missing.js"]) {
+      const r = await fetch(p.base + u);
+      assert.equal(r.status, 404, u);
+      assert.deepEqual(await r.json(), { error: "Not found." }, u);
+    }
+  });
+
+  test("API routes still answer before the SPA", async () => {
+    const r = await fetch(p.base + "/vc/v1/explorer/top");
+    assert.equal(r.status, 200);
+    assert.ok(Array.isArray((await r.json()).lenses));
+  });
+
+  test("sends the security headers", async () => {
+    for (const u of ["/", "/health"]) {
+      const r = await fetch(p.base + u);
+      const csp = r.headers.get("content-security-policy") ?? "";
+      assert.match(csp, /default-src 'self'/, u);
+      assert.match(csp, /script-src 'self' 'wasm-unsafe-eval' https:\/\/cdn\.jsdelivr\.net/, u);
+      assert.match(csp, /connect-src [^;]*https:\/\/cdn\.jsdelivr\.net[^;]*https:\/\/storage\.googleapis\.com/, u);
+      assert.match(csp, /object-src 'none'/, u);
+      assert.match(csp, /frame-ancestors 'none'/, u);
+      assert.equal(r.headers.get("permissions-policy"), "camera=(self), microphone=(), geolocation=()", u);
+      assert.equal(r.headers.get("x-content-type-options"), "nosniff", u);
+      assert.equal(r.headers.get("referrer-policy"), "strict-origin-when-cross-origin", u);
+    }
+  });
+
+  test("dev mode sends no CSP and does not serve a web build", async () => {
+    const r = await fetch(srv.base + "/");
+    assert.equal(r.status, 404);
+    assert.equal(r.headers.get("content-security-policy"), null);
+  });
+});
+
+describe("client IP behind Cloudflare", () => {
+  const fromIp = (base, ip) => fetch(base + "/vc/v1/import/lens", { method: "POST", body: form(goodPack()), headers: { "cf-connecting-ip": ip } });
+
+  test("TRUST_CF on: limits per CF-Connecting-IP, so two visitors get separate budgets", async () => {
+    const s = await start(lensesDir, { uploadsPerHour: 1, trustCf: true });
+    try {
+      assert.equal((await fromIp(s.base, "203.0.113.1")).status, 201);
+      assert.equal((await fromIp(s.base, "203.0.113.1")).status, 429);
+      assert.equal((await fromIp(s.base, "203.0.113.2")).status, 201);
+    } finally { await s.stop(); }
+  });
+
+  test("TRUST_CF off: a spoofed CF-Connecting-IP is ignored and the socket IP is limited", async () => {
+    const s = await start(lensesDir, { uploadsPerHour: 1 });
+    try {
+      assert.equal((await fromIp(s.base, "203.0.113.1")).status, 201);
+      assert.equal((await fromIp(s.base, "203.0.113.2")).status, 429);
+    } finally { await s.stop(); }
+  });
+});

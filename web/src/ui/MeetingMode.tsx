@@ -8,6 +8,9 @@ import "./meeting.css";
 
 const OPEN_EVENT = "ghost-lens:meeting";
 const IDLE_MS = 2000;
+// The "Press Esc" hint shows once when the meeting view starts, then fades for good: people in the call
+// see this tab, so it must not come back when the mouse moves.
+export const HINT_MS = 3000;
 
 export function openMeetingMode() {
   window.dispatchEvent(new Event(OPEN_EVENT));
@@ -33,6 +36,7 @@ type Phase = "off" | "guide" | "on";
 export function MeetingMode() {
   const [phase, setPhase] = useState<Phase>("off");
   const [idle, setIdle] = useState(false);
+  const [hintShown, setHintShown] = useState(false);
   const guide = useRef<HTMLDialogElement>(null);
 
   // Entry points: the event from other screens, and the M / Esc keys.
@@ -67,6 +71,8 @@ export function MeetingMode() {
   useEffect(() => {
     if (phase !== "on") return;
     document.body.classList.add("meeting-mode");
+    setHintShown(true);
+    const hintTimer = window.setTimeout(() => setHintShown(false), HINT_MS);
     let timer = window.setTimeout(() => setIdle(true), IDLE_MS);
     const wake = () => {
       setIdle(false);
@@ -76,6 +82,7 @@ export function MeetingMode() {
     window.addEventListener("pointermove", wake);
     return () => {
       window.clearTimeout(timer);
+      window.clearTimeout(hintTimer);
       window.removeEventListener("pointermove", wake);
       document.body.classList.remove("meeting-mode", "meeting-idle");
       setIdle(false);
@@ -88,7 +95,7 @@ export function MeetingMode() {
 
   if (phase === "on")
     return (
-      <p className="meeting-hint" role="status">
+      <p className={`meeting-hint${hintShown ? "" : " gone"}`} role="status" aria-hidden={!hintShown}>
         Meeting view. Press Esc to come back.
       </p>
     );

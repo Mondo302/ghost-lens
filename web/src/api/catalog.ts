@@ -148,6 +148,21 @@ export async function getScheduled(): Promise<Result<Lens[]>> {
   }
 }
 
+// Started once at page load (App.tsx) so the live view's tray and the catalog sheet can list lenses even when
+// the network drops later or the face tracker fails. Static mode keeps the loaded catalog.json in memory; API
+// mode writes the localStorage cache. A load that came back offline is retried on the next call.
+let prefetched: { top: Promise<Result<Lens[]>>; categories: Promise<Result<Category[]>> } | null = null;
+export function prefetchCatalog() {
+  if (!prefetched) {
+    const p = { top: getTop(), categories: getCategories() };
+    prefetched = p;
+    void Promise.all([p.top, p.categories]).then(([t, c]) => {
+      if ((t.offline || c.offline) && prefetched === p) prefetched = null;
+    });
+  }
+  return prefetched;
+}
+
 export type UploadResult = { ok: true; lens: Lens } | { ok: false; error: string };
 
 export async function uploadLens(pack: File, images: File[]): Promise<UploadResult> {

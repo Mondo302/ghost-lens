@@ -8,7 +8,8 @@ body.meeting-mode.meeting-idle * { cursor: none !important; }
 .meeting-hint { position: fixed; inset-block-start: 16px; inset-inline: 0; margin: 0 auto; width: max-content; max-width: calc(100vw - 32px);
   padding: 8px 16px; border-radius: 999px; background: rgb(18 16 31 / 0.72); color: var(--text); font-size: 0.875rem;
   transition: opacity 300ms ease; z-index: 10; }
-body.meeting-idle .meeting-hint { opacity: 0; }
+/* Fades once after HINT_MS (MeetingMode.tsx) and stays gone; it does not follow the pointer. */
+.meeting-hint.gone { opacity: 0; pointer-events: none; }
 
 .meeting-steps { margin: 0 0 16px; padding-inline-start: 24px; display: grid; gap: 10px; line-height: 1.5; }
 .meeting-limit { margin-block-end: 16px; }

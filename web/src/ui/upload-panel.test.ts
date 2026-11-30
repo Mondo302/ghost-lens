@@ -22,3 +22,23 @@ describe("localLensId", () => {
     expect(localLensId({})).toBe("local-lens");
   });
 });
+
+describe("checkPack image signature (D4)", () => {
+  const pack = { version: 0, id: "x", name: "X", category: "Y", layers: [sprite] };
+  const realPng = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13])], "a.png");
+  it("refuses a .png whose bytes are not a PNG, with one plain sentence", async () => {
+    const fake = new File(["<html>not an image</html>"], "a.png");
+    const errors = await checkPack(packFile(pack), [fake]);
+    expect(errors).toEqual(["“a.png” is not a real PNG image. Export it again as a PNG file."]);
+  });
+  it("refuses a .webp whose bytes are a PNG", async () => {
+    const webpPack = { ...pack, layers: [{ ...sprite, src: "b.webp" }] };
+    const wrong = new File([realPng.slice(0, 12)], "b.webp");
+    expect(await checkPack(packFile(webpPack), [wrong])).toEqual([
+      "“b.webp” is not a real WebP image. Export it again as a WebP file.",
+    ]);
+  });
+  it("accepts a real PNG", async () => {
+    expect(await checkPack(packFile(pack), [realPng])).toEqual([]);
+  });
+});

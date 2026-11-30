@@ -214,7 +214,7 @@ export function LiveView({ stream, onCameraLost }: Props) {
             <span className="capture-core" aria-hidden="true" />
           </button>
           <button className="chip-toggle" onClick={() => setSheet("upload")}>
-            {STATIC_MODE ? "Try your own lens" : "Upload"}
+            {STATIC_MODE ? "Your lens" : "Upload"}
           </button>
         </div>
       </footer>

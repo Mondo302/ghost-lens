@@ -54,7 +54,7 @@ test('M opens the guide, meeting view shows only the canvas, the hint fades once
 test('Download example lens saves lens.json and its image', async ({ page }) => {
   await page.goto('./')
   await startCamera(page)
-  await page.getByRole('button', { name: 'Try your own lens' }).click()
+  await page.getByRole('button', { name: 'Your lens', exact: true }).click()
   const names: string[] = []
   page.on('download', (d) => names.push(d.suggestedFilename()))
   await page.getByRole('button', { name: 'Download example lens' }).click()

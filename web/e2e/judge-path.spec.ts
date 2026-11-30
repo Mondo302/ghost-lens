@@ -131,7 +131,7 @@ test('a search with no match shows the empty message', async ({ page }) => {
 test('try your own lens: a valid pack is added and selected', async ({ page }) => {
   await startCamera(page)
   await waitForTracker(page)
-  await page.getByRole('button', { name: 'Try your own lens' }).click()
+  await page.getByRole('button', { name: 'Your lens', exact: true }).click()
   const sheet = page.getByRole('dialog', { name: 'Try your own lens' })
   await expect(sheet).toBeVisible()
   const pack = {
@@ -158,7 +158,7 @@ test('try your own lens: a valid pack is added and selected', async ({ page }) =
 
 test('try your own lens: a pack with script content shows one error sentence', async ({ page }) => {
   await startCamera(page)
-  await page.getByRole('button', { name: 'Try your own lens' }).click()
+  await page.getByRole('button', { name: 'Your lens', exact: true }).click()
   const sheet = page.getByRole('dialog', { name: 'Try your own lens' })
   const evil = {
     version: 0,
@@ -197,7 +197,7 @@ test('Escape closes the catalog and the try-your-own sheet', async ({ page }) =>
   const catalog = await openCatalog(page)
   await page.keyboard.press('Escape')
   await expect(catalog).toBeHidden()
-  await page.getByRole('button', { name: 'Try your own lens' }).click()
+  await page.getByRole('button', { name: 'Your lens', exact: true }).click()
   const own = page.getByRole('dialog', { name: 'Try your own lens' })
   await expect(own).toBeVisible()
   await page.keyboard.press('Escape')

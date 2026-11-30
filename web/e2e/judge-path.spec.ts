@@ -37,6 +37,12 @@ async function startCamera(page: Page) {
 const tray = (page: Page) => page.getByRole('list', { name: 'Lenses' })
 const status = (page: Page) => page.locator('p.status[role="status"]')
 
+// Wait until the face tracker has loaded and reported. Before that, the tracker's own status
+// replaces a lens error within moments, so a broken lens picked too early would go unseen.
+async function waitForTracker(page: Page) {
+  await expect(status(page)).toContainText('No face found', { timeout: 20_000 })
+}
+
 async function openCatalog(page: Page) {
   await page.getByRole('button', { name: 'Browse and search lenses' }).click()
   const sheet = page.getByRole('dialog', { name: 'Lenses' })
@@ -78,6 +84,7 @@ test('tray has at least 8 lenses and every thumbnail loads', async ({ page }) =>
 
 test('selecting each lens never shows the lens-failed message', async ({ page }) => {
   await startCamera(page)
+  await waitForTracker(page)
   const items = tray(page).locator('button.tray-item:not(.none)')
   await expect.poll(() => items.count()).toBeGreaterThanOrEqual(8)
   const n = await items.count()
@@ -123,6 +130,7 @@ test('a search with no match shows the empty message', async ({ page }) => {
 
 test('try your own lens: a valid pack is added and selected', async ({ page }) => {
   await startCamera(page)
+  await waitForTracker(page)
   await page.getByRole('button', { name: 'Try your own lens' }).click()
   const sheet = page.getByRole('dialog', { name: 'Try your own lens' })
   await expect(sheet).toBeVisible()

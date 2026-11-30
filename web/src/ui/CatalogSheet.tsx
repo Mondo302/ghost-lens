@@ -142,7 +142,10 @@ function Grid({ lenses, selected, onPick }: { lenses: Lens[]; selected: string |
           <button className={`card${selected === l.id ? " selected" : ""}`} onClick={() => onPick(l)}>
             <img src={mediaUrl(l.thumbnail)} alt="" width={96} height={96} loading="lazy" />
             <span className="card-name">{l.name}</span>
-            <span className="card-meta">{l.category}</span>
+            <span className="card-meta">
+              <span className="dot" style={{ background: categoryDot(l.category) }} aria-hidden="true" />
+              {l.category}
+            </span>
           </button>
         </li>
       ))}
@@ -154,10 +157,20 @@ function Skeleton() {
   return (
     <ul className="grid" aria-busy="true" aria-label="Loading lenses">
       {Array.from({ length: 6 }, (_, i) => (
-        <li key={i} className="card skeleton" />
+        <li key={i} className="skeleton">
+          <span className="skeleton-tile" />
+          <span className="skeleton-line" />
+          <span className="skeleton-line short" />
+        </li>
       ))}
     </ul>
   );
+}
+
+// One dot colour per category, so a judge can scan the grid by mood. Unknown categories get a neutral dot.
+const DOTS: Record<string, string> = { spooky: "#FF8A1F", costume: "#A97BFF", retro: "#4FD1C5", color: "#FF6FB5" };
+export function categoryDot(category: string): string {
+  return DOTS[category.trim().toLowerCase()] ?? "#B9B2D6";
 }
 
 export function CloseIcon() {

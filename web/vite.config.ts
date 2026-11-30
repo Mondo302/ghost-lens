@@ -1,9 +1,11 @@
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
+import { prepareTrackerAssets } from './scripts/tracker-assets.mjs'
 
 // Content-Security-Policy for the built page. Added at build time only: the dev server needs
 // inline scripts and a websocket for hot reload, which this policy would block.
-// MediaPipe: wasm + loader from cdn.jsdelivr.net, face model from storage.googleapis.com.
+// MediaPipe: self-hosted under <base>/mediapipe/ ('self'); the CDN origins stay allowed for the engine's fallback
+// (wasm + loader from cdn.jsdelivr.net, face model from storage.googleapis.com).
 function csp(apiUrl: string): Plugin {
   const origin = /^https?:\/\/[^/]+/i.exec(apiUrl)?.[0]
   const api = origin ? ' ' + origin : ''
@@ -28,6 +30,22 @@ function csp(apiUrl: string): Plugin {
   }
 }
 
+// Self-hosted face tracker: copies the wasm and the SHA-256-checked model into public/mediapipe/
+// (scripts/tracker-assets.mjs). A build fails if the model cannot be verified; the dev server only warns and the
+// engine then falls back to the CDN.
+const trackerAssets: Plugin = {
+  name: 'ghost-lens-tracker-assets',
+  async buildStart() {
+    try {
+      const r = await prepareTrackerAssets()
+      this.info(`tracker assets: wasm ${r.wasmBytes} bytes, model ${r.modelBytes} bytes`)
+    } catch (e) {
+      if (this.meta.watchMode) this.warn(`tracker assets not prepared, the CDN fallback will be used: ${e}`)
+      else throw e
+    }
+  },
+}
+
 // GitHub Pages serves 404.html for unknown paths; a copy of index.html keeps the app (SPA) loading.
 const spa404: Plugin = {
   name: 'ghost-lens-404',
@@ -47,6 +65,6 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, '.', 'VITE_')
   return {
     base: env.VITE_BASE || '/',
-    plugins: [react(), csp(env.VITE_API_URL ?? ''), spa404],
+    plugins: [trackerAssets, react(), csp(env.VITE_API_URL ?? ''), spa404],
   }
 })

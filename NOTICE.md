@@ -32,5 +32,16 @@ rendered to PNG), the tests, the scripts, and the `.kiro` specs, steering and ho
 | @resvg/resvg-js | MPL-2.0 | lenses/tools (renders our SVG art to PNG) |
 | Node.js built-ins (`node:sqlite`, `node:test`) | MIT (Node.js) | server |
 
-The FaceLandmarker model file is downloaded at runtime from Google's official storage; it is not stored in this
-repo. Its URL and version are recorded in `web/src/lens`.
+## Self-hosted face tracker files (served by the built site, not stored in this repo)
+The build (`web/scripts/tracker-assets.mjs`) puts these under `mediapipe/` in the site, so face tracking works on
+networks that block the CDNs; the app falls back to the CDN copies if they fail to load.
+- **MediaPipe Tasks Vision wasm** (`vision_wasm_internal.*`, `vision_wasm_nosimd_internal.*`): copied unmodified from
+  the `wasm/` folder of the npm package `@mediapipe/tasks-vision` 0.10.35, Copyright Google LLC, Apache License 2.0
+  (package.json `"license": "Apache-2.0"`).
+- **FaceLandmarker model** (`face_landmarker.task`, float16 v1): downloaded unmodified from
+  `https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task`
+  and checked against SHA-256 `64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff`. Copyright Google LLC,
+  Apache License 2.0, as stated on the model card linked from Google's FaceLandmarker guide
+  (https://huggingface.co/litert-community/MediaPipe-FaceLandmarker: "License: apache-2.0", citing Google's
+  "Model Card MediaPipe Face Mesh V2" and "MediaPipe BlazeFace Model Card (Short Range)").
+- Apache License 2.0 text: https://www.apache.org/licenses/LICENSE-2.0

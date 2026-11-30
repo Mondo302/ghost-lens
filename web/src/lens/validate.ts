@@ -126,7 +126,18 @@ export function validateLensPack(json: unknown): ValidationResult {
   return errors.length ? { ok: false, errors } : { ok: true, pack: json as unknown as LensPack };
 }
 
-export type UploadFile = { name: string; size: number; text?: string };
+/** head: the file's first bytes (12 are enough). When given for an image, its signature must match the extension. */
+export type UploadFile = { name: string; size: number; text?: string; head?: Uint8Array };
+
+const PNG_SIG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+const startsWith = (b: Uint8Array, sig: number[], at = 0) => b.length >= at + sig.length && sig.every((v, i) => b[at + i] === v);
+
+/** True when the first bytes are a PNG (for .png) or a RIFF....WEBP header (for .webp). */
+export function imageSignatureOk(name: string, head: Uint8Array): boolean {
+  if (/\.png$/i.test(name)) return startsWith(head, PNG_SIG);
+  if (/\.webp$/i.test(name)) return startsWith(head, [0x52, 0x49, 0x46, 0x46]) && startsWith(head, [0x57, 0x45, 0x42, 0x50], 8);
+  return false;
+}
 export type UploadResult = { ok: true } | { ok: false; errors: string[] };
 
 /**
@@ -144,7 +155,11 @@ export function validateUploadFiles(files: UploadFile[]): UploadResult {
     if (!Number.isFinite(f.size) || f.size < 0) { errors.push(`${f.name}: size is not valid`); continue; }
     total += f.size;
     if (JSON_NAME.test(f.name)) jsons.push(f);
-    else if (IMAGE_NAME.test(f.name)) images.add(f.name);
+    else if (IMAGE_NAME.test(f.name)) {
+      images.add(f.name);
+      if (f.head !== undefined && !imageSignatureOk(f.name, f.head))
+        errors.push(`${f.name}: is not a real ${/\.png$/i.test(f.name) ? "PNG" : "WebP"} image`);
+    }
     else errors.push(`${f.name}: only .json, .png and .webp files named with a-z, 0-9 and - are allowed`);
     if (f.text !== undefined && SCRIPT_LIKE.test(f.text)) errors.push(`${f.name}: must not contain script content`);
   }

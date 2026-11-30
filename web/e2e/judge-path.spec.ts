@@ -99,12 +99,18 @@ test('selecting each lens never shows the lens-failed message', async ({ page })
   }
 })
 
-test('catalog search "ghost" returns only Ghost', async ({ page }) => {
+// Typed key by key with no Enter and no button press: a judge expects the grid to filter as they type.
+test('catalog search filters as you type, and clearing the box brings the full list back', async ({ page }) => {
   await startCamera(page)
   const sheet = await openCatalog(page)
-  await sheet.getByLabel('Search lenses').fill('ghost')
-  await sheet.getByRole('button', { name: 'Search', exact: true }).click()
+  const all = await sheet.locator('.card-name').count()
+  const box = sheet.getByLabel('Search lenses')
+  await box.pressSequentially('ghost', { delay: 40 })
   await expect(sheet.locator('.card-name')).toHaveText(['Ghost'])
+  // The count is announced once typing settles (a polite live region, not one message per key).
+  await expect(sheet.getByRole('status').filter({ hasText: 'match' })).toHaveText('1 lens matches “ghost”')
+  await box.fill('')
+  await expect(sheet.locator('.card-name')).toHaveCount(all)
 })
 
 test('a category chip filters the catalog to that category', async ({ page }) => {

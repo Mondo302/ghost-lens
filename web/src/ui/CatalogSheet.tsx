@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+﻿import { useEffect, useRef, useState } from "react";
 import {
   getCategories,
   getCategoryLenses,
@@ -6,9 +6,11 @@ import {
   getTop,
   mediaUrl,
   search,
+  STATIC_MODE,
   type Category,
   type Lens,
 } from "../api/catalog";
+import { createLiveSearch } from "./live-search";
 
 type Props = { selected: string | null; onPick: (lens: Lens) => void; onClose: () => void };
 
@@ -32,6 +34,10 @@ export function CatalogSheet({ selected, onPick, onClose }: Props) {
   const [category, setCategory] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Lens[] | null>(null);
+  // The search text the current results answer (it lags the box by the debounce in API mode).
+  const [resultsFor, setResultsFor] = useState("");
+  // Bumped whenever the person types or picks a chip, so a category answer that arrives late is dropped.
+  const chipRequest = useRef(0);
   const [loading, setLoading] = useState(false);
   const [offline, setOffline] = useState(false);
 
@@ -45,24 +51,60 @@ export function CatalogSheet({ selected, onPick, onClose }: Props) {
     });
   }, []);
 
-  async function runSearch(e: React.FormEvent) {
-    e.preventDefault();
-    const q = query.trim();
+  // Search as you type. Static mode searches the in-memory catalog, so it runs on every keystroke; API mode
+  // waits for a 200 ms pause. Old answers that arrive late are dropped (live-search.ts).
+  const [live] = useState(() =>
+    createLiveSearch(
+      search,
+      (q, r) => {
+        setResults(r.data);
+        setResultsFor(q);
+        setOffline(r.offline);
+        setLoading(false);
+      },
+      STATIC_MODE ? 0 : 200,
+    ),
+  );
+  useEffect(() => live.cancel, [live]);
+
+  function startSearch(value: string, now: boolean) {
+    chipRequest.current += 1;
     setCategory(null);
-    if (!q) return setResults(null);
-    setLoading(true);
-    const r = await search(q);
-    setResults(r.data);
-    setOffline(r.offline);
     setLoading(false);
+    const q = value.trim();
+    if (!q) {
+      live.cancel();
+      setResultsFor("");
+      return setResults(null);
+    }
+    if (now) live.submit(q);
+    else live.type(q);
   }
 
+  function runSearch(e: React.FormEvent) {
+    e.preventDefault();
+    startSearch(query, true);
+  }
+
+  // What screen readers hear: the count once typing settles, not on every keystroke.
+  const [announce, setAnnounce] = useState("");
+  useEffect(() => {
+    const n = results?.length ?? 0;
+    const text = results && resultsFor ? `${n} ${n === 1 ? "lens matches" : "lenses match"} â€œ${resultsFor}â€` : "";
+    const t = setTimeout(() => setAnnounce(text), 600);
+    return () => clearTimeout(t);
+  }, [results, resultsFor]);
+
   async function pickCategory(id: string | null) {
+    live.cancel();
+    const request = ++chipRequest.current;
+    setResultsFor("");
     setCategory(id);
     setQuery("");
     if (!id) return setResults(null);
     setLoading(true);
     const r = await getCategoryLenses(id);
+    if (request !== chipRequest.current) return;
     setResults(r.data);
     setOffline(r.offline);
     setLoading(false);
@@ -86,13 +128,19 @@ export function CatalogSheet({ selected, onPick, onClose }: Props) {
           type="search"
           placeholder="Search by name or category"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            startSearch(e.target.value, false);
+          }}
           autoComplete="off"
         />
         <button type="submit" className="btn-secondary">
           Search
         </button>
       </form>
+      <p className="visually-hidden" role="status" aria-live="polite">
+        {announce}
+      </p>
 
       {offline ? (
         <p className="notice" role="status">
@@ -122,7 +170,7 @@ export function CatalogSheet({ selected, onPick, onClose }: Props) {
         results.length ? (
           <Grid lenses={results} selected={selected} onPick={onPick} />
         ) : (
-          <p className="empty">No lenses match “{query || category}”. Try “ghost”, or pick a category.</p>
+          <p className="empty">No lenses match â€œ{resultsFor || category}â€. Try â€œghostâ€, or pick a category.</p>
         )
       ) : top === null ? (
         <Skeleton />

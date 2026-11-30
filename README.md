@@ -14,7 +14,7 @@ you choose to publish (only when you run the server; the live demo publishes not
 ## Two ways to run it
 The web client has two modes, chosen at build time by `VITE_API_URL`:
 
-- **Static demo** (`VITE_API_URL` unset or empty). This is the live demo on GitHub Pages. The 8 built-in lenses
+- **Static demo** (`VITE_API_URL` unset or empty). This is the live demo on GitHub Pages. The 12 built-in lenses
   are copied into the site at build time (`web/scripts/copy-lenses.mjs` into `web/public/lenses/`, which is
   generated and gitignored). Browsing, categories and search run in the browser. "Try your own lens" checks a
   lens.json and its images on your device and adds the lens to your tray for this visit only: it is not

@@ -86,9 +86,13 @@ Lens object:
 ```
 CORS: allow the web origin. Uploads go to server/data/ (gitignored). Built-ins are seeded from lenses/catalog.json at start.
 
-## The 8 starter lenses (ids)
-ghost-001 Ghost (Spooky), pumpkin-002 Pumpkin Head (Spooky), vampire-003 Vampire (Spooky), skeleton-004 Skeleton (Spooky),
-witch-005 Witch Hat (Costume), neon-006 Neon Retro (Retro), web-007 Spiderweb Corner (Spooky), zombie-008 Zombie Tint (Color).
+## The built-in lenses (ids)
+The 8 starter lenses: ghost-001 Ghost (Spooky), pumpkin-002 Pumpkin Head (Spooky), vampire-003 Vampire (Spooky),
+skeleton-004 Skeleton (Spooky), witch-005 Witch Hat (Costume), neon-006 Neon Retro (Retro), web-007 Spiderweb Corner (Spooky),
+zombie-008 Zombie Tint (Color).
+Added 2026-11-30: mummy-009 Mummy Wraps (Spooky), cat-010 Black Cat (Costume), devil-011 Little Devil (Costume),
+frost-012 First Frost (Seasonal; catalog entry has `"scheduled": {"from": "2026-12-01", "to": "2027-01-31"}`).
+All lens art is original, drawn for this project (CC0). No known character, brand or game look-alikes.
 
 ## Design tokens
 bg #12101F, surface #1E1A33, accent #8A4DFF, highlight #FF8A1F, text #F4F1FF (contrast >= 4.5:1). Inter or system sans, two weights.

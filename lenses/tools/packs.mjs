@@ -66,6 +66,41 @@ const packs = [
       { type: "sprite", src: "stitches.png", anchor: "forehead", scale: 0.5, offset: [0.06, -0.04] },
     ],
   },
+  {
+    // wraps.svg and loose-strip.svg share ghost-sheet's 400x480 box, so they use its placement.
+    id: "mummy-009", name: "Mummy Wraps", category: "Spooky",
+    layers: [
+      { type: "sprite", src: "wraps.png", anchor: "head", scale: 1.5, offset: [0, -0.05] },
+      { type: "sprite", src: "loose-strip.png", anchor: "head", scale: 1.5, offset: [0, -0.05] },
+    ],
+    triggers: [{ on: "mouthOpen", do: "pulse", layer: 1 }],
+  },
+  {
+    id: "cat-010", name: "Black Cat", category: "Costume",
+    layers: [
+      { type: "sprite", src: "ears.png", anchor: "forehead", scale: 1.2, offset: [0, -0.4] },
+      { type: "sprite", src: "whiskers.png", anchor: "nose", scale: 0.9, offset: [0, 0.04] },
+    ],
+    triggers: [{ on: "blink", do: "pulse", layer: 0 }],
+  },
+  {
+    id: "devil-011", name: "Little Devil", category: "Costume",
+    layers: [
+      { type: "tint", color: "#E0303C", opacity: 0.12 },
+      { type: "sprite", src: "horns.png", anchor: "forehead", scale: 1.1, offset: [0, -0.32] },
+    ],
+  },
+  {
+    id: "frost-012", name: "First Frost", category: "Seasonal",
+    layers: [
+      { type: "filter", name: "pale" },
+      { type: "tint", color: "#BFDDFF", opacity: 0.16 },
+      { type: "sprite", src: "frost-left.png", anchor: "frame-top-left", scale: 0.3, offset: [0, 0], rotate: false },
+      { type: "sprite", src: "frost-right.png", anchor: "frame-top-right", scale: 0.3, offset: [0, 0], rotate: false },
+    ],
+    // Read by the server's catalog seeding (l.scheduled.from / .to) for GET /vc/v1/explorer/scheduled.
+    scheduled: { from: "2026-12-01", to: "2027-01-31" },
+  },
 ];
 
 const catalog = [];
@@ -77,6 +112,7 @@ for (const p of packs) {
     id: p.id, name: p.name, category: p.category,
     thumbnail: `/media/${p.id}/thumb.png`, pack: `/media/${p.id}/lens.json`,
     author: "Ghost Lens team", license: "CC0", createdAt: CREATED,
+    ...(p.scheduled ? { scheduled: p.scheduled } : {}),
   });
 }
 writeFileSync(`${ROOT}catalog.json`, JSON.stringify(catalog, null, 2) + "\n");

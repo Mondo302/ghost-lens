@@ -1,0 +1,23 @@
+{
+  "version": 0,
+  "id": "devil-011",
+  "name": "Little Devil",
+  "category": "Costume",
+  "layers": [
+    {
+      "type": "tint",
+      "color": "#E0303C",
+      "opacity": 0.12
+    },
+    {
+      "type": "sprite",
+      "src": "horns.png",
+      "anchor": "forehead",
+      "scale": 1.1,
+      "offset": [
+        0,
+        -0.32
+      ]
+    }
+  ]
+}

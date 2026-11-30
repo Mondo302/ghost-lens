@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200" width="400" height="200">
+  <g transform="translate(20,0)"><path d="M84,192 C78,150 56,108 52,64 C50,40 58,22 70,10 C80,52 104,90 132,122 C150,144 160,168 160,192 Z" fill="#D8323C" stroke="#2B2350" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M150,188 C148,160 132,134 110,108 C130,126 146,146 154,168 Z" fill="#9C1B2A"/>
+    <path d="M80,150 C98,142 118,140 140,144 M68,108 C82,100 96,98 110,100" fill="none" stroke="#9C1B2A" stroke-width="4" stroke-linecap="round"/>
+    <path d="M74,170 C68,130 60,96 62,56" fill="none" stroke="#FF8D86" stroke-width="7" stroke-linecap="round"/></g>
+  <g transform="translate(380,0) scale(-1,1)"><path d="M84,192 C78,150 56,108 52,64 C50,40 58,22 70,10 C80,52 104,90 132,122 C150,144 160,168 160,192 Z" fill="#D8323C" stroke="#2B2350" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M150,188 C148,160 132,134 110,108 C130,126 146,146 154,168 Z" fill="#9C1B2A"/>
+    <path d="M80,150 C98,142 118,140 140,144 M68,108 C82,100 96,98 110,100" fill="none" stroke="#9C1B2A" stroke-width="4" stroke-linecap="round"/>
+    <path d="M74,170 C68,130 60,96 62,56" fill="none" stroke="#FF8D86" stroke-width="7" stroke-linecap="round"/></g>
+</svg>

@@ -1,8 +1,8 @@
 # Built-in lenses
 
-The eight starter lenses of Ghost Lens. All art here is original, drawn for this project as SVG
+The twelve built-in lenses of Ghost Lens. All art here is original, drawn for this project as SVG
 (generic Halloween motifs: sheet ghost, jack-o'-lantern, fangs, bats, skull mask, witch hat, neon frame,
-spiderweb, stitches). It imitates no known character, brand, logo, film or game.
+spiderweb, stitches, linen wraps, cat ears and whiskers, small horns, frost corners). It imitates no known character, brand, logo, film or game.
 
 License: CC0 1.0 (public domain dedication). Author: Ghost Lens team.
 
@@ -25,3 +25,6 @@ node check.mjs     # self-check: packs parse, sprites exist, folders < 2 MB, cat
 ```
 
 Placement (anchor, scale, offset) was worked out from the art geometry; it has not yet been tested on a live face.
+
+`frost-012` carries a `scheduled` range (2026-12-01 to 2027-01-31) in catalog.json; the server seeds it into
+`GET /vc/v1/explorer/scheduled`. The static (GitHub Pages) build returns no scheduled lenses.

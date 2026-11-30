@@ -11,9 +11,10 @@ const ids = readdirSync(LENSES, { withFileTypes: true })
   .map((d) => d.name);
 
 describe("built-in lenses", () => {
-  it("there are 8 of them", () => {
+  it("there are 12 of them", () => {
     expect(ids.sort()).toEqual([
-      "ghost-001", "neon-006", "pumpkin-002", "skeleton-004", "vampire-003", "web-007", "witch-005", "zombie-008",
+      "cat-010", "devil-011", "frost-012", "ghost-001", "mummy-009", "neon-006", "pumpkin-002", "skeleton-004",
+      "vampire-003", "web-007", "witch-005", "zombie-008",
     ]);
   });
 

@@ -78,5 +78,49 @@
     "author": "Ghost Lens team",
     "license": "CC0",
     "createdAt": "2026-11-30T00:00:00Z"
+  },
+  {
+    "id": "mummy-009",
+    "name": "Mummy Wraps",
+    "category": "Spooky",
+    "thumbnail": "/media/mummy-009/thumb.png",
+    "pack": "/media/mummy-009/lens.json",
+    "author": "Ghost Lens team",
+    "license": "CC0",
+    "createdAt": "2026-11-30T00:00:00Z"
+  },
+  {
+    "id": "cat-010",
+    "name": "Black Cat",
+    "category": "Costume",
+    "thumbnail": "/media/cat-010/thumb.png",
+    "pack": "/media/cat-010/lens.json",
+    "author": "Ghost Lens team",
+    "license": "CC0",
+    "createdAt": "2026-11-30T00:00:00Z"
+  },
+  {
+    "id": "devil-011",
+    "name": "Little Devil",
+    "category": "Costume",
+    "thumbnail": "/media/devil-011/thumb.png",
+    "pack": "/media/devil-011/lens.json",
+    "author": "Ghost Lens team",
+    "license": "CC0",
+    "createdAt": "2026-11-30T00:00:00Z"
+  },
+  {
+    "id": "frost-012",
+    "name": "First Frost",
+    "category": "Seasonal",
+    "thumbnail": "/media/frost-012/thumb.png",
+    "pack": "/media/frost-012/lens.json",
+    "author": "Ghost Lens team",
+    "license": "CC0",
+    "createdAt": "2026-11-30T00:00:00Z",
+    "scheduled": {
+      "from": "2026-12-01",
+      "to": "2027-01-31"
+    }
   }
 ]

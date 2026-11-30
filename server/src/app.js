@@ -92,6 +92,8 @@ export function createApp(opts) {
   const toLens = (r) => ({
     id: r.id, name: r.name, category: r.category, thumbnail: r.thumbnail, pack: `/media/${r.id}/lens.json`,
     author: r.author, license: r.license, createdAt: r.created_at,
+    // Same optional field the static catalog carries, so both modes return the same Lens shape.
+    ...(r.sched_from && r.sched_to ? { scheduled: { from: String(r.sched_from), to: String(r.sched_to) } } : {}),
   });
   // Built-ins first in catalog order, then uploads newest first.
   const ORDER = "ORDER BY builtin DESC, CASE WHEN builtin = 1 THEN seq END ASC, created_at DESC, seq DESC";

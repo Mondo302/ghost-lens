@@ -58,7 +58,8 @@ export interface LensEngine {
   setLens(pack: LensPack | null, assetBaseUrl: string): Promise<void>;       // null = no lens
   setStill(still: boolean): void;                                            // reduced motion: no pulse/glitch animation
   stop(): void;
-  onStatus(cb: (s: "loading-tracker" | "ready" | "no-face" | "face" | "lens-error") => void): void;
+  onStatus(cb: (s: "loading-tracker" | "ready" | "no-face" | "face" | "lens-error" | "tracker-error" | "reduced-quality") => void): void;
+  perf(): EnginePerf; // fps, detection ms, quality level, delegate (shown with ?debug=1)
   snapshot(): Promise<Blob>;                                                  // PNG, NOT mirrored
   canvasStream(fps?: number): MediaStream;                                    // for clip recording
 }
@@ -81,7 +82,7 @@ Route layout follows the open-source community catalog server (credited in NOTIC
 - `GET  /media/<id>/<file>` -> the lens files (built-in from lenses/, uploaded from server/data/uploads/)
 Lens object:
 ```json
-{ "id": "ghost-001", "name": "Ghost", "category": "Spooky", "thumbnail": "/media/ghost-001/thumb.png",
+{ "id": "ghost-001", "name": "Ghost", "category": "Spooky", "thumbnail": "/media/ghost-001/thumb.png", "scheduled?": { "from": "YYYY-MM-DD", "to": "YYYY-MM-DD" },
   "pack": "/media/ghost-001/lens.json", "author": "Ghost Lens team", "license": "CC0", "createdAt": "2026-11-30T00:00:00Z" }
 ```
 CORS: allow the web origin. Uploads go to server/data/ (gitignored). Built-ins are seeded from lenses/catalog.json at start.

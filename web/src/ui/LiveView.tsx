@@ -1,22 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { STATIC_MODE, getTop, mediaUrl, type Lens } from "../api/catalog";
+import { STATIC_MODE, getTop, mediaUrl, prefetchCatalog, type Lens } from "../api/catalog";
 import { pickRecorderFormat } from "../camera/recording";
 import { createLensEngine, validateLensPack, type EngineStatus, type LensEngine } from "../lens/engine";
 import { CatalogSheet } from "./CatalogSheet";
 import { CapturePreview, type Capture } from "./CapturePreview";
 import { PerfBadge } from "./PerfBadge";
 import { UploadPanel } from "./UploadPanel";
+import { upsertTray } from "./tray";
+import { liveHint } from "./live-hint";
 
 const MAX_CLIP_MS = 10_000;
 const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
-const STATUS_HINT: Partial<Record<EngineStatus, string>> = {
-  "loading-tracker": "Loading face tracking…",
-  "no-face": "No face found. Face the camera with your face in the light.",
-  "lens-error": "This lens did not load. Pick another one.",
-  "tracker-error": "Face tracking did not load. Check your connection and try again.",
-  "reduced-quality": "This device is busy, so face tracking now runs in light mode.",
-};
 const DEBUG = new URLSearchParams(window.location.search).get("debug") === "1";
 
 type Props = { stream: MediaStream; onCameraLost: () => void };
@@ -28,6 +23,7 @@ export function LiveView({ stream, onCameraLost }: Props) {
   const recorderRef = useRef<MediaRecorder | null>(null);
 
   const [status, setStatus] = useState<EngineStatus>("loading-tracker");
+  const [lensError, setLensError] = useState(false); // kept apart from tracker status so it stays visible
   const [lightMode, setLightMode] = useState(false); // sticky: "face"/"no-face" follow "reduced-quality" at once
   const [lenses, setLenses] = useState<Lens[]>([]);
   const [offline, setOffline] = useState(false);
@@ -50,7 +46,12 @@ export function LiveView({ stream, onCameraLost }: Props) {
       if (cancelled) return;
       const engine = createLensEngine();
       engineRef.current = engine;
-      engine.onStatus((s) => { if (cancelled) return; setStatus(s); if (s === "reduced-quality") setLightMode(true); });
+      engine.onStatus((s) => {
+        if (cancelled) return;
+        if (s === "lens-error") return setLensError(true);
+        setStatus(s);
+        if (s === "reduced-quality") setLightMode(true);
+      });
       engine.setStill(still);
       await engine.start(video, canvasRef.current!);
     })();
@@ -67,14 +68,24 @@ export function LiveView({ stream, onCameraLost }: Props) {
   }, [still]);
 
   useEffect(() => {
-    getTop().then((r) => {
-      setLenses(r.data);
-      setOffline(r.offline);
-    });
+    // The catalog was prefetched at page load (App), so the tray fills even if the network has dropped since.
+    // If that prefetch itself failed, ask once more.
+    let cancelled = false;
+    prefetchCatalog()
+      .top.then((r) => (r.offline ? getTop() : r))
+      .then((r) => {
+        if (cancelled) return;
+        setLenses((prev) => [...prev.filter((l) => l.local), ...r.data.filter((l) => !prev.some((p) => p.local && p.id === l.id))]);
+        setOffline(r.offline);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const applyLens = useCallback(async (lens: Lens | null) => {
     setSelected(lens?.id ?? null);
+    setLensError(false); // picking another lens (or none) clears the last lens failure
     const engine = engineRef.current;
     if (!engine) return;
     if (!lens) return engine.setLens(null, "");
@@ -88,12 +99,12 @@ export function LiveView({ stream, onCameraLost }: Props) {
         local ? (src) => local.images[src] ?? "" : mediaUrl(lens.pack.replace(/[^/]+$/, "")),
       );
     } catch {
-      setStatus("lens-error");
+      setLensError(true);
     }
   }, []);
 
   function addAndApply(lens: Lens) {
-    setLenses((prev) => (prev.some((l) => l.id === lens.id) ? prev : [lens, ...prev]));
+    setLenses((prev) => upsertTray(prev, lens));
     setSheet("none");
     void applyLens(lens);
   }
@@ -124,7 +135,7 @@ export function LiveView({ stream, onCameraLost }: Props) {
     window.setTimeout(() => rec.state === "recording" && rec.stop(), MAX_CLIP_MS);
   }
 
-  const hint = STATUS_HINT[status] ?? (lightMode ? STATUS_HINT["reduced-quality"] : undefined);
+  const hint = liveHint({ status, lightMode, lensError });
 
   return (
     <main className="live">

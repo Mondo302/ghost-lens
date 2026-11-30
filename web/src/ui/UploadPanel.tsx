@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { STATIC_MODE, uploadLens, type Lens } from "../api/catalog";
 import { validateLensPack } from "../lens/engine";
+import { imageSignatureOk } from "../lens/validate";
 import { CloseIcon } from "./CatalogSheet";
 import { DownloadExampleButton, openCreatorGuide } from "./CreatorGuide";
 import { openMeetingMode } from "./MeetingMode";
@@ -22,11 +23,13 @@ export async function checkPack(pack: File | null, images: File[]): Promise<stri
   if (!pack.name.endsWith(".json")) errors.push("The pack file must be a .json file.");
   const total = [pack, ...images].reduce((n, f) => n + f.size, 0);
   if (total > MAX_BYTES) errors.push(`The files add up to ${(total / 1048576).toFixed(1)} MB. The limit is 2 MB.`);
-  // TODO(image signature): once validate.ts on main exports the PNG/WebP magic-bytes check, read each image's
-  // first bytes here (await img.slice(0, 12).arrayBuffer()) and push one plain sentence per file that fails it.
   for (const img of images) {
     if (!IMAGE_NAME.test(img.name))
       errors.push(`“${img.name}” is not allowed. Images must be .png or .webp, named with lowercase letters, digits and dashes.`);
+    else if (!imageSignatureOk(img.name, new Uint8Array(await img.slice(0, 12).arrayBuffer()))) {
+      const kind = img.name.endsWith(".png") ? "PNG" : "WebP";
+      errors.push(`“${img.name}” is not a real ${kind} image. Export it again as a ${kind} file.`);
+    }
   }
   const text = await pack.text();
   const hasScript = /<script|javascript:/i.test(text);

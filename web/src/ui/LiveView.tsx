@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { STATIC_MODE, getTop, mediaUrl, type Lens } from "../api/catalog";
+import { pickRecorderFormat } from "../camera/recording";
 import { createLensEngine, validateLensPack, type EngineStatus, type LensEngine } from "../lens/engine";
 import { CatalogSheet } from "./CatalogSheet";
 import { CapturePreview, type Capture } from "./CapturePreview";
+import { PerfBadge } from "./PerfBadge";
 import { UploadPanel } from "./UploadPanel";
 
 const MAX_CLIP_MS = 10_000;
@@ -12,7 +14,10 @@ const STATUS_HINT: Partial<Record<EngineStatus, string>> = {
   "loading-tracker": "Loading face tracking…",
   "no-face": "No face found. Face the camera with your face in the light.",
   "lens-error": "This lens did not load. Pick another one.",
+  "tracker-error": "Face tracking did not load. Check your connection and try again.",
+  "reduced-quality": "This device is busy, so face tracking now runs in light mode.",
 };
+const DEBUG = new URLSearchParams(window.location.search).get("debug") === "1";
 
 type Props = { stream: MediaStream; onCameraLost: () => void };
 
@@ -23,6 +28,7 @@ export function LiveView({ stream, onCameraLost }: Props) {
   const recorderRef = useRef<MediaRecorder | null>(null);
 
   const [status, setStatus] = useState<EngineStatus>("loading-tracker");
+  const [lightMode, setLightMode] = useState(false); // sticky: "face"/"no-face" follow "reduced-quality" at once
   const [lenses, setLenses] = useState<Lens[]>([]);
   const [offline, setOffline] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
@@ -44,7 +50,7 @@ export function LiveView({ stream, onCameraLost }: Props) {
       if (cancelled) return;
       const engine = createLensEngine();
       engineRef.current = engine;
-      engine.onStatus((s) => !cancelled && setStatus(s));
+      engine.onStatus((s) => { if (cancelled) return; setStatus(s); if (s === "reduced-quality") setLightMode(true); });
       engine.setStill(still);
       await engine.start(video, canvasRef.current!);
     })();
@@ -103,13 +109,13 @@ export function LiveView({ stream, onCameraLost }: Props) {
     if (recording) return recorderRef.current?.stop();
     const engine = engineRef.current;
     if (!engine || typeof MediaRecorder === "undefined") return;
-    const mime = ["video/webm;codecs=vp9", "video/webm", "video/mp4"].find((m) => MediaRecorder.isTypeSupported(m));
+    const { mimeType: mime } = pickRecorderFormat((m) => MediaRecorder.isTypeSupported(m));
     const rec = new MediaRecorder(engine.canvasStream(30), mime ? { mimeType: mime } : undefined);
     const chunks: Blob[] = [];
     rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
     rec.onstop = () => {
       setRecording(false);
-      const blob = new Blob(chunks, { type: rec.mimeType || "video/webm" });
+      const blob = new Blob(chunks, { type: rec.mimeType || mime || "video/webm" });
       setCapture({ kind: "clip", blob, url: URL.createObjectURL(blob) });
     };
     rec.start();
@@ -118,7 +124,7 @@ export function LiveView({ stream, onCameraLost }: Props) {
     window.setTimeout(() => rec.state === "recording" && rec.stop(), MAX_CLIP_MS);
   }
 
-  const hint = STATUS_HINT[status];
+  const hint = STATUS_HINT[status] ?? (lightMode ? STATUS_HINT["reduced-quality"] : undefined);
 
   return (
     <main className="live">
@@ -143,7 +149,13 @@ export function LiveView({ stream, onCameraLost }: Props) {
 
       <p className="status" role="status" aria-live="polite">
         {hint ?? ""}
+        {status === "tracker-error" && (
+          <button className="chip-toggle" onClick={() => engineRef.current?.start(videoRef.current!, canvasRef.current!)}>
+            Try again
+          </button>
+        )}
       </p>
+      {DEBUG && <PerfBadge engine={engineRef} />}
 
       <footer className="live-bottom">
         <ul className="tray" aria-label="Lenses">

@@ -4,7 +4,14 @@
 //   model: https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task
 // Preview is drawn mirrored (selfie). snapshot() and canvasStream() render the same frame UNMIRRORED
 // to their own canvas, so sprite art is never flipped.
-import { FaceLandmarker, FilesetResolver } from "@mediapipe/tasks-vision";
+// The tracker library is loaded with a dynamic import inside start(), so it is a separate chunk and the
+// first screen does not wait for it.
+import type { FaceLandmarker } from "@mediapipe/tasks-vision";
+import { createQualityGovernor } from "./quality";
+import type { QualityLevel } from "./quality";
+import { withTimeout } from "./timeout";
+import { createWithFallback } from "./tracker";
+import type { Delegate } from "./tracker";
 import { facePose, mirrorPlacement, placeAnchor, smoothPlacement, toPixels, BLINK_EAR, MOUTH_OPEN } from "./anchors";
 import type { FacePose, Placement } from "./anchors";
 import { layerStates } from "./triggers";
@@ -19,7 +26,21 @@ export const WASM_URL = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.
 export const MODEL_URL =
   "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
 
-export type EngineStatus = "loading-tracker" | "ready" | "no-face" | "face" | "lens-error";
+/** How long start() waits for the face tracker (library + wasm + model) before reporting "tracker-error". */
+export const TRACKER_TIMEOUT_MS = 20_000;
+/** Consecutive detection failures on the GPU delegate before the engine rebuilds the tracker on CPU. */
+const GPU_FAILURES_BEFORE_CPU = 3;
+/** Width of the downscaled frame detection runs on at quality level 2. */
+const LOW_RES_WIDTH = 320;
+
+// Added 2026-11-30 (backward compatible, existing values unchanged):
+//   "tracker-error"   the face tracker failed to load or took longer than TRACKER_TIMEOUT_MS; call start() again to retry
+//   "reduced-quality" the device is slow, so detection now runs every other frame (and at a lower resolution at level 2)
+export type EngineStatus =
+  | "loading-tracker" | "ready" | "no-face" | "face" | "lens-error"
+  | "tracker-error" | "reduced-quality";
+
+export type EnginePerf = { fps: number | null; detectMs: number | null; quality: QualityLevel; delegate: Delegate | null };
 
 export interface LensEngine {
   start(video: HTMLVideoElement, canvas: HTMLCanvasElement): Promise<void>;
@@ -31,23 +52,22 @@ export interface LensEngine {
   onStatus(cb: (s: EngineStatus) => void): void;
   snapshot(): Promise<Blob>;
   canvasStream(fps?: number): MediaStream;
+  /** Live numbers for the ?debug=1 badge. */
+  perf(): EnginePerf;
 }
 
 type Loaded = { pack: LensPack; images: Map<number, HTMLImageElement> };
 type Ctx = CanvasRenderingContext2D;
 
-async function createTracker(): Promise<FaceLandmarker> {
+/** Returns a factory that builds a FaceLandmarker for one delegate (library and wasm loaded once). */
+async function trackerFactory(): Promise<(d: Delegate) => Promise<FaceLandmarker>> {
+  const { FaceLandmarker, FilesetResolver } = await import("@mediapipe/tasks-vision");
   const fileset = await FilesetResolver.forVisionTasks(WASM_URL);
-  const opts = (delegate: "GPU" | "CPU") => ({
+  return (delegate) => FaceLandmarker.createFromOptions(fileset, {
     baseOptions: { modelAssetPath: MODEL_URL, delegate },
-    runningMode: "VIDEO" as const,
+    runningMode: "VIDEO",
     numFaces: 1,
   });
-  try {
-    return await FaceLandmarker.createFromOptions(fileset, opts("GPU"));
-  } catch {
-    return FaceLandmarker.createFromOptions(fileset, opts("CPU"));
-  }
 }
 
 function loadImage(url: string): Promise<HTMLImageElement> {
@@ -80,6 +100,19 @@ export function createLensEngine(): LensEngine {
   let glowCanvas: HTMLCanvasElement | null = null;
   let glitchSeed = 0;
   let recordCanvas: HTMLCanvasElement | null = null;
+  // Tracker loading and robustness
+  let make: ((d: Delegate) => Promise<FaceLandmarker>) | null = null;
+  let loading: Promise<void> | null = null; // in-flight load, shared by a retry after a timeout
+  let delegate: Delegate | null = null;
+  let gpuFailures = 0;
+  let rebuilding = false;
+  let generation = 0; // bumped by stop(): a tracker that arrives later is closed, not adopted
+  // Adaptive quality and visibility
+  const quality = createQualityGovernor();
+  let frameNo = 0;
+  let detectMs: number | null = null;
+  let lowRes: HTMLCanvasElement | null = null;
+  let paused = false;
 
   const emit = (s: EngineStatus) => {
     if (s !== "lens-error" && s === lastStatus) return;
@@ -89,13 +122,63 @@ export function createLensEngine(): LensEngine {
 
   function track(now: number) {
     if (!video || !tracker || video.readyState < 2 || video.currentTime === lastVideoTime) return;
+    const level = quality.level;
+    if (level >= 1 && frameNo % 2 === 1) return; // slow device: detect every other frame, keep the last pose
     lastVideoTime = video.currentTime;
+    let input: HTMLVideoElement | HTMLCanvasElement = video;
+    if (level === 2) { // landmarks are normalised 0..1, so a smaller input gives the same coordinates
+      const w = LOW_RES_WIDTH, h = Math.max(1, Math.round((LOW_RES_WIDTH * video.videoHeight) / video.videoWidth));
+      lowRes ??= document.createElement("canvas");
+      if (lowRes.width !== w || lowRes.height !== h) { lowRes.width = w; lowRes.height = h; }
+      lowRes.getContext("2d")?.drawImage(video, 0, 0, w, h);
+      input = lowRes;
+    }
     let lms: { x: number; y: number }[] | undefined;
-    try { lms = tracker.detectForVideo(video, now).faceLandmarks[0]; } catch { lms = undefined; }
+    const t0 = performance.now();
+    try {
+      lms = tracker.detectForVideo(input, now).faceLandmarks[0];
+      gpuFailures = 0;
+    } catch {
+      lms = undefined;
+      if (delegate === "GPU" && ++gpuFailures >= GPU_FAILURES_BEFORE_CPU) fallBackToCpu();
+    }
+    const ms = performance.now() - t0;
+    detectMs = detectMs === null ? ms : detectMs * 0.9 + ms * 0.1;
     pose = lms ? facePose(toPixels(lms, video.videoWidth, video.videoHeight)) : null;
     signals = pose ? { mouthOpen: pose.mouthOpen > MOUTH_OPEN, blink: pose.ear < BLINK_EAR } : { mouthOpen: false, blink: false };
     emit(pose ? "face" : "no-face");
     if (!pose) smoothed = [];
+  }
+
+  /** GPU init can succeed and still fail on every frame (driver/WebGL trouble): rebuild on CPU once. */
+  function fallBackToCpu() {
+    if (rebuilding || !make) return;
+    rebuilding = true;
+    const gen = generation;
+    const old = tracker;
+    tracker = null;
+    try { old?.close(); } catch { /* already broken */ }
+    make("CPU")
+      .then((t) => {
+        if (gen !== generation) { t.close(); return; }
+        tracker = t; delegate = "CPU"; gpuFailures = 0;
+      }, () => { if (gen === generation) emit("tracker-error"); })
+      .finally(() => { rebuilding = false; });
+  }
+
+  /** Pause detection and drawing while the tab is hidden; resume (with a fresh fps measurement) on return. */
+  function onVisibility() {
+    if (document.hidden) {
+      paused = true;
+      cancelAnimationFrame(raf);
+    } else if (paused) {
+      paused = false;
+      if (!running) return;
+      quality.reset();
+      lastVideoTime = -1;
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(frame);
+    }
   }
 
   function drawSprite(c: Ctx, img: HTMLImageElement, p: Placement, scale: number) {
@@ -191,11 +274,15 @@ export function createLensEngine(): LensEngine {
   }
 
   function frame(now: number) {
-    if (!running) return;
+    if (!running || paused) return;
     raf = requestAnimationFrame(frame);
     if (!video || !canvas || !ctx) return;
     const vw = video.videoWidth, vh = video.videoHeight;
     if (!vw || !vh) return;
+    frameNo++;
+    const before = quality.level;
+    const changed = quality.tick(now);
+    if (changed !== null && changed > before) emit("reduced-quality");
     if (canvas.width !== vw || canvas.height !== vh) { canvas.width = vw; canvas.height = vh; }
     track(now);
     try {
@@ -212,12 +299,31 @@ export function createLensEngine(): LensEngine {
     async start(v, cv) {
       video = v; canvas = cv; ctx = cv.getContext("2d");
       if (!ctx) { emit("lens-error"); return; }
-      emit("loading-tracker");
-      tracker ??= await createTracker();
+      if (!tracker) {
+        emit("loading-tracker");
+        const gen = generation;
+        // A retry after a timeout waits on the same in-flight load instead of downloading again.
+        const load = (loading ??= (async () => {
+          make ??= await trackerFactory();
+          const r = await createWithFallback(make);
+          if (gen !== generation) { r.tracker.close(); throw new Error("engine stopped while loading"); }
+          tracker = r.tracker; delegate = r.delegate;
+        })().finally(() => { loading = null; }));
+        try {
+          await withTimeout(load, TRACKER_TIMEOUT_MS, "Face tracking");
+        } catch {
+          if (gen === generation) emit("tracker-error"); // the UI offers a retry, which calls start() again
+          return;
+        }
+        if (gen !== generation || !tracker) return;
+      }
       emit("ready");
       running = true;
+      paused = document.hidden;
+      document.removeEventListener("visibilitychange", onVisibility);
+      document.addEventListener("visibilitychange", onVisibility);
       cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(frame);
+      if (!paused) raf = requestAnimationFrame(frame);
     },
 
     async setLens(pack, assets) {
@@ -250,9 +356,14 @@ export function createLensEngine(): LensEngine {
 
     stop() {
       running = false;
+      paused = false;
+      generation++;
       cancelAnimationFrame(raf);
-      tracker?.close();
+      document.removeEventListener("visibilitychange", onVisibility);
+      try { tracker?.close(); } catch { /* closing a broken tracker must not throw out of stop() */ }
       tracker = null;
+      delegate = null;
+      quality.reset();
       recordCanvas = null;
       pose = null;
       lastStatus = null;
@@ -277,6 +388,10 @@ export function createLensEngine(): LensEngine {
       // Unmirrored copy, drawn by the loop each frame while it exists (one extra render).
       recordCanvas ??= document.createElement("canvas");
       return recordCanvas.captureStream(fps);
+    },
+
+    perf() {
+      return { fps: quality.fps(), detectMs, quality: quality.level, delegate };
     },
   };
 }

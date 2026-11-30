@@ -1,0 +1,22 @@
+{
+  "version": 0,
+  "id": "skeleton-004",
+  "name": "Skeleton",
+  "category": "Spooky",
+  "layers": [
+    {
+      "type": "filter",
+      "name": "grayscale"
+    },
+    {
+      "type": "sprite",
+      "src": "bone-mask.png",
+      "anchor": "head",
+      "scale": 1.35,
+      "offset": [
+        0,
+        -0.03
+      ]
+    }
+  ]
+}

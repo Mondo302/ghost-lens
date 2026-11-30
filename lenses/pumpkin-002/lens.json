@@ -1,0 +1,35 @@
+{
+  "version": 0,
+  "id": "pumpkin-002",
+  "name": "Pumpkin Head",
+  "category": "Spooky",
+  "layers": [
+    {
+      "type": "sprite",
+      "src": "pumpkin.png",
+      "anchor": "head",
+      "scale": 1.55,
+      "offset": [
+        0,
+        -0.08
+      ]
+    },
+    {
+      "type": "sprite",
+      "src": "mouth-glow.png",
+      "anchor": "head",
+      "scale": 1.55,
+      "offset": [
+        0,
+        -0.08
+      ]
+    }
+  ],
+  "triggers": [
+    {
+      "on": "mouthOpen",
+      "do": "show",
+      "layer": 1
+    }
+  ]
+}

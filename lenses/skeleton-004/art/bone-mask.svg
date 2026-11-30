@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500" width="400" height="500">
+  <defs>
+    <mask id="sk-holes">
+      <rect width="400" height="500" fill="#fff"/>
+      <ellipse cx="140" cy="226" rx="27" ry="23" fill="#000"/>
+      <ellipse cx="260" cy="226" rx="27" ry="23" fill="#000"/>
+    </mask>
+  </defs>
+  <g mask="url(#sk-holes)">
+    <path d="M200,20 C95,20 40,100 40,200 C40,270 70,320 100,345 L106,420 C106,450 130,472 160,472 L240,472 C270,472 294,450 294,420 L300,345 C330,320 360,270 360,200 C360,100 305,20 200,20 Z" fill="#F3EFE4" stroke="#2A2238" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M90,110 C110,70 150,48 190,44" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round"/>
+    <path d="M300,250 C320,290 312,320 290,338" fill="none" stroke="#CFC8B6" stroke-width="10" stroke-linecap="round"/>
+    <path d="M100,250 C80,290 88,320 110,338" fill="none" stroke="#CFC8B6" stroke-width="10" stroke-linecap="round"/>
+    <path d="M140,182 C100,182 86,212 90,234 C96,264 124,272 146,268 C176,262 192,240 188,214 C184,194 166,182 140,182 Z" fill="#2A2238"/>
+    <path d="M260,182 C300,182 314,212 310,234 C304,264 276,272 254,268 C224,262 208,240 212,214 C216,194 234,182 260,182 Z" fill="#2A2238"/>
+    <path d="M200,280 C188,300 178,320 186,330 C192,336 198,328 200,322 C202,328 208,336 214,330 C222,320 212,300 200,280 Z" fill="#2A2238"/>
+    <rect x="128" y="372" width="144" height="62" rx="16" fill="#2A2238"/>
+  </g>
+  <g fill="#F3EFE4" stroke="#2A2238" stroke-width="3">
+    <rect x="136" y="374" width="22" height="26" rx="4"/><rect x="162" y="374" width="22" height="28" rx="4"/><rect x="188" y="374" width="24" height="28" rx="4"/><rect x="216" y="374" width="22" height="28" rx="4"/><rect x="242" y="374" width="22" height="26" rx="4"/>
+    <rect x="140" y="406" width="22" height="24" rx="4"/><rect x="166" y="406" width="22" height="26" rx="4"/><rect x="192" y="406" width="22" height="26" rx="4"/><rect x="218" y="406" width="22" height="26" rx="4"/><rect x="244" y="406" width="20" height="24" rx="4"/>
+  </g>
+</svg>

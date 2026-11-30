@@ -1,0 +1,26 @@
+{
+  "version": 0,
+  "id": "zombie-008",
+  "name": "Zombie Tint",
+  "category": "Color",
+  "layers": [
+    {
+      "type": "filter",
+      "name": "green-grade"
+    },
+    {
+      "type": "filter",
+      "name": "glitch"
+    },
+    {
+      "type": "sprite",
+      "src": "stitches.png",
+      "anchor": "forehead",
+      "scale": 0.5,
+      "offset": [
+        0.06,
+        -0.04
+      ]
+    }
+  ]
+}

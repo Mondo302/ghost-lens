@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 600 260" width="600" height="260">
+  <defs>
+    <g id="bat">
+      <path d="M0,-6 C-8,-18 -26,-26 -58,-22 C-48,-14 -46,-4 -50,8 C-42,0 -34,2 -30,12 C-24,4 -16,4 -12,12 C-8,4 -4,2 0,6 C4,2 8,4 12,12 C16,4 24,4 30,12 C34,2 42,0 50,8 C46,-4 48,-14 58,-22 C26,-26 8,-18 0,-6 Z" fill="#241B3D" stroke="#F4F1FF" stroke-opacity="0.55" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M-7,-4 L-9,-18 L-3,-10 L3,-10 L9,-18 L7,-4 C6,8 -6,8 -7,-4 Z" fill="#241B3D" stroke="#F4F1FF" stroke-opacity="0.55" stroke-width="2"/>
+      <circle cx="-3" cy="-5" r="1.8" fill="#FF8A1F"/><circle cx="3" cy="-5" r="1.8" fill="#FF8A1F"/>
+    </g>
+  </defs>
+  <use xlink:href="#bat" transform="translate(300,120) scale(2.4)"/>
+  <use xlink:href="#bat" transform="translate(120,90) scale(1.7) rotate(-14)"/>
+  <use xlink:href="#bat" transform="translate(480,80) scale(1.8) rotate(12)"/>
+  <use xlink:href="#bat" transform="translate(70,200) scale(1.1) rotate(8)"/>
+  <use xlink:href="#bat" transform="translate(530,195) scale(1.2) rotate(-10)"/>
+  <use xlink:href="#bat" transform="translate(210,215) scale(0.9) rotate(18)"/>
+  <use xlink:href="#bat" transform="translate(400,220) scale(0.85) rotate(-20)"/>
+</svg>

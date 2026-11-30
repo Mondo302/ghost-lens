@@ -1,0 +1,27 @@
+{
+  "version": 0,
+  "id": "neon-006",
+  "name": "Neon Retro",
+  "category": "Retro",
+  "layers": [
+    {
+      "type": "filter",
+      "name": "scanlines"
+    },
+    {
+      "type": "filter",
+      "name": "glow"
+    },
+    {
+      "type": "sprite",
+      "src": "neon-frame.png",
+      "anchor": "frame-top-left",
+      "scale": 0.22,
+      "offset": [
+        0,
+        0
+      ],
+      "rotate": false
+    }
+  ]
+}

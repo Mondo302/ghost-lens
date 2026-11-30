@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 440" width="480" height="440">
+  <defs><filter id="pk-blur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="14"/></filter></defs>
+  <path d="M110,290 C160,336 320,336 370,290 C356,372 304,404 240,404 C176,404 124,372 110,290 Z" fill="#FFB000" filter="url(#pk-blur)" opacity="0.9"/>
+  <path d="M110,290 C160,336 320,336 370,290 C356,372 304,404 240,404 C176,404 124,372 110,290 Z" fill="#FFE27A" stroke="#7A2E05" stroke-width="4"/>
+  <path d="M150,330 C200,356 280,356 330,330 C320,370 290,388 240,388 C190,388 160,370 150,330 Z" fill="#FFF6C8"/>
+  <g fill="#FF8A1F" stroke="#7A2E05" stroke-width="4">
+    <rect x="200" y="318" width="32" height="28" rx="3"/>
+    <rect x="252" y="374" width="30" height="30" rx="3"/>
+    <rect x="160" y="370" width="28" height="26" rx="3"/>
+  </g>
+</svg>

@@ -1,0 +1,169 @@
+import { useEffect, useRef, useState } from "react";
+import {
+  getCategories,
+  getCategoryLenses,
+  getScheduled,
+  getTop,
+  mediaUrl,
+  search,
+  type Category,
+  type Lens,
+} from "../api/catalog";
+
+type Props = { selected: string | null; onPick: (lens: Lens) => void; onClose: () => void };
+
+export function CatalogSheet({ selected, onPick, onClose }: Props) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const [top, setTop] = useState<Lens[] | null>(null);
+  const [scheduled, setScheduled] = useState<Lens[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [category, setCategory] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState<Lens[] | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [offline, setOffline] = useState(false);
+
+  useEffect(() => {
+    ref.current?.showModal();
+    Promise.all([getTop(), getCategories(), getScheduled()]).then(([t, c, s]) => {
+      setTop(t.data);
+      setCategories(c.data);
+      setScheduled(s.data);
+      setOffline(t.offline || c.offline);
+    });
+  }, []);
+
+  async function runSearch(e: React.FormEvent) {
+    e.preventDefault();
+    const q = query.trim();
+    setCategory(null);
+    if (!q) return setResults(null);
+    setLoading(true);
+    const r = await search(q);
+    setResults(r.data);
+    setOffline(r.offline);
+    setLoading(false);
+  }
+
+  async function pickCategory(id: string | null) {
+    setCategory(id);
+    setQuery("");
+    if (!id) return setResults(null);
+    setLoading(true);
+    const r = await getCategoryLenses(id);
+    setResults(r.data);
+    setOffline(r.offline);
+    setLoading(false);
+  }
+
+  return (
+    <dialog ref={ref} className="sheet" aria-labelledby="catalog-title" onClose={onClose} onCancel={onClose}>
+      <div className="sheet-head">
+        <h2 id="catalog-title">Lenses</h2>
+        <button className="icon-btn" aria-label="Close lenses" onClick={() => ref.current?.close()}>
+          <CloseIcon />
+        </button>
+      </div>
+
+      <form role="search" onSubmit={runSearch} className="search">
+        <label htmlFor="lens-search" className="visually-hidden">
+          Search lenses
+        </label>
+        <input
+          id="lens-search"
+          type="search"
+          placeholder="Search by name or category"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          autoComplete="off"
+        />
+        <button type="submit" className="btn-secondary">
+          Search
+        </button>
+      </form>
+
+      {offline ? (
+        <p className="notice" role="status">
+          The catalog is offline. These are the lenses you saw last time.
+        </p>
+      ) : null}
+
+      <div className="chips" role="group" aria-label="Categories">
+        <button className={`chip${category === null ? " on" : ""}`} aria-pressed={category === null} onClick={() => pickCategory(null)}>
+          All
+        </button>
+        {categories.map((c) => (
+          <button
+            key={c.id}
+            className={`chip${category === c.id ? " on" : ""}`}
+            aria-pressed={category === c.id}
+            onClick={() => pickCategory(c.id)}
+          >
+            {c.name}
+          </button>
+        ))}
+      </div>
+
+      {loading ? (
+        <Skeleton />
+      ) : results ? (
+        results.length ? (
+          <Grid lenses={results} selected={selected} onPick={onPick} />
+        ) : (
+          <p className="empty">No lenses match “{query || category}”. Try “ghost”, or pick a category.</p>
+        )
+      ) : top === null ? (
+        <Skeleton />
+      ) : (
+        <>
+          <h3 className="row-title">Top</h3>
+          {top.length ? (
+            <Grid lenses={top} selected={selected} onPick={onPick} />
+          ) : (
+            <p className="empty">No lenses yet. Upload one to start the catalog.</p>
+          )}
+          {scheduled.length ? (
+            <>
+              <h3 className="row-title">Scheduled</h3>
+              <Grid lenses={scheduled} selected={selected} onPick={onPick} />
+            </>
+          ) : null}
+        </>
+      )}
+    </dialog>
+  );
+}
+
+function Grid({ lenses, selected, onPick }: { lenses: Lens[]; selected: string | null; onPick: (l: Lens) => void }) {
+  return (
+    <ul className="grid">
+      {lenses.map((l) => (
+        <li key={l.id}>
+          <button className={`card${selected === l.id ? " selected" : ""}`} onClick={() => onPick(l)}>
+            <img src={mediaUrl(l.thumbnail)} alt="" width={96} height={96} loading="lazy" />
+            <span className="card-name">{l.name}</span>
+            <span className="card-meta">{l.category}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Skeleton() {
+  return (
+    <ul className="grid" aria-busy="true" aria-label="Loading lenses">
+      {Array.from({ length: 6 }, (_, i) => (
+        <li key={i} className="card skeleton" />
+      ))}
+    </ul>
+  );
+}
+
+export function CloseIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" />
+    </svg>
+  );
+}

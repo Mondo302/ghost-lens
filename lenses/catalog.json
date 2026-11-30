@@ -1,0 +1,82 @@
+[
+  {
+    "id": "ghost-001",
+    "name": "Ghost",
+    "category": "Spooky",
+    "thumbnail": "/media/ghost-001/thumb.png",
+    "pack": "/media/ghost-001/lens.json",
+    "author": "Ghost Lens team",
+    "license": "CC0",
+    "createdAt": "2026-11-30T00:00:00Z"
+  },
+  {
+    "id": "pumpkin-002",
+    "name": "Pumpkin Head",
+    "category": "Spooky",
+    "thumbnail": "/media/pumpkin-002/thumb.png",
+    "pack": "/media/pumpkin-002/lens.json",
+    "author": "Ghost Lens team",
+    "license": "CC0",
+    "createdAt": "2026-11-30T00:00:00Z"
+  },
+  {
+    "id": "vampire-003",
+    "name": "Vampire",
+    "category": "Spooky",
+    "thumbnail": "/media/vampire-003/thumb.png",
+    "pack": "/media/vampire-003/lens.json",
+    "author": "Ghost Lens team",
+    "license": "CC0",
+    "createdAt": "2026-11-30T00:00:00Z"
+  },
+  {
+    "id": "skeleton-004",
+    "name": "Skeleton",
+    "category": "Spooky",
+    "thumbnail": "/media/skeleton-004/thumb.png",
+    "pack": "/media/skeleton-004/lens.json",
+    "author": "Ghost Lens team",
+    "license": "CC0",
+    "createdAt": "2026-11-30T00:00:00Z"
+  },
+  {
+    "id": "witch-005",
+    "name": "Witch Hat",
+    "category": "Costume",
+    "thumbnail": "/media/witch-005/thumb.png",
+    "pack": "/media/witch-005/lens.json",
+    "author": "Ghost Lens team",
+    "license": "CC0",
+    "createdAt": "2026-11-30T00:00:00Z"
+  },
+  {
+    "id": "neon-006",
+    "name": "Neon Retro",
+    "category": "Retro",
+    "thumbnail": "/media/neon-006/thumb.png",
+    "pack": "/media/neon-006/lens.json",
+    "author": "Ghost Lens team",
+    "license": "CC0",
+    "createdAt": "2026-11-30T00:00:00Z"
+  },
+  {
+    "id": "web-007",
+    "name": "Spiderweb Corner",
+    "category": "Spooky",
+    "thumbnail": "/media/web-007/thumb.png",
+    "pack": "/media/web-007/lens.json",
+    "author": "Ghost Lens team",
+    "license": "CC0",
+    "createdAt": "2026-11-30T00:00:00Z"
+  },
+  {
+    "id": "zombie-008",
+    "name": "Zombie Tint",
+    "category": "Color",
+    "thumbnail": "/media/zombie-008/thumb.png",
+    "pack": "/media/zombie-008/lens.json",
+    "author": "Ghost Lens team",
+    "license": "CC0",
+    "createdAt": "2026-11-30T00:00:00Z"
+  }
+]

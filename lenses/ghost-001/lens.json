@@ -1,0 +1,23 @@
+{
+  "version": 0,
+  "id": "ghost-001",
+  "name": "Ghost",
+  "category": "Spooky",
+  "layers": [
+    {
+      "type": "sprite",
+      "src": "ghost-sheet.png",
+      "anchor": "head",
+      "scale": 1.5,
+      "offset": [
+        0,
+        -0.05
+      ]
+    },
+    {
+      "type": "tint",
+      "color": "#BFD8FF",
+      "opacity": 0.15
+    }
+  ]
+}

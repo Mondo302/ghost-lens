@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 480" width="400" height="480">
+  <defs>
+    <mask id="gh-holes">
+      <rect width="400" height="480" fill="#fff"/>
+      <ellipse cx="148" cy="224" rx="27" ry="35" fill="#000"/>
+      <ellipse cx="252" cy="224" rx="27" ry="35" fill="#000"/>
+      <ellipse cx="200" cy="304" rx="20" ry="27" fill="#000"/>
+    </mask>
+  </defs>
+  <g mask="url(#gh-holes)">
+    <path d="M200,18 C110,18 62,95 62,200 C62,300 40,380 24,440 C50,470 70,430 95,452 C120,474 140,430 165,455 C190,480 210,430 235,455 C260,480 280,430 305,452 C330,474 350,430 376,440 C360,380 338,300 338,200 C338,95 290,18 200,18 Z" fill="#EEF4FF" fill-opacity="0.86" stroke="#9DB6E8" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M300,120 C322,170 322,260 316,330 C330,380 345,410 360,432 C342,425 330,436 318,446 C300,400 292,330 296,250 Z" fill="#C7D7F5" fill-opacity="0.7"/>
+    <path d="M120,70 C140,50 170,40 196,40" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" opacity="0.9"/>
+  </g>
+  <g fill="none" stroke="#2B2350" stroke-width="6">
+    <ellipse cx="148" cy="224" rx="27" ry="35"/>
+    <ellipse cx="252" cy="224" rx="27" ry="35"/>
+    <ellipse cx="200" cy="304" rx="20" ry="27"/>
+  </g>
+</svg>

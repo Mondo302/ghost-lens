@@ -1,0 +1,39 @@
+{
+  "version": 0,
+  "id": "vampire-003",
+  "name": "Vampire",
+  "category": "Spooky",
+  "layers": [
+    {
+      "type": "filter",
+      "name": "pale"
+    },
+    {
+      "type": "sprite",
+      "src": "fangs.png",
+      "anchor": "mouth",
+      "scale": 0.55,
+      "offset": [
+        0,
+        0.02
+      ]
+    },
+    {
+      "type": "sprite",
+      "src": "bats.png",
+      "anchor": "head",
+      "scale": 2.2,
+      "offset": [
+        0,
+        -0.85
+      ]
+    }
+  ],
+  "triggers": [
+    {
+      "on": "mouthOpen",
+      "do": "show",
+      "layer": 2
+    }
+  ]
+}

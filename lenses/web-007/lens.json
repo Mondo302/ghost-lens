@@ -1,0 +1,37 @@
+{
+  "version": 0,
+  "id": "web-007",
+  "name": "Spiderweb Corner",
+  "category": "Spooky",
+  "layers": [
+    {
+      "type": "sprite",
+      "src": "web.png",
+      "anchor": "frame-top-right",
+      "scale": 0.35,
+      "offset": [
+        0,
+        0
+      ],
+      "rotate": false
+    },
+    {
+      "type": "sprite",
+      "src": "spider.png",
+      "anchor": "frame-top-right",
+      "scale": 0.35,
+      "offset": [
+        0,
+        0
+      ],
+      "rotate": false
+    }
+  ],
+  "triggers": [
+    {
+      "on": "blink",
+      "do": "pulse",
+      "layer": 1
+    }
+  ]
+}

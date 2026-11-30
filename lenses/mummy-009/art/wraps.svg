@@ -47,10 +47,6 @@
     <rect x="112" y="423" width="176" height="38" rx="8" fill="#ECE2C6" stroke="#2B2350" stroke-width="5"/>
     <path d="M126,435.7 H274 M138,448.3 H258" fill="none" stroke="#C3B38C" stroke-width="2.5" stroke-dasharray="18 10"/>
   </g>
-  <g transform="rotate(-12 262 212)">
-    <rect x="192" y="201" width="140" height="22" rx="8" fill="#ECE2C6" stroke="#2B2350" stroke-width="5"/>
-    <path d="M206,208.3 H318 M218,215.7 H302" fill="none" stroke="#C3B38C" stroke-width="2.5" stroke-dasharray="18 10"/>
-  </g>
   </g>
   </g>
   <path d="M200,30 C112,30 56,100 54,196 C52,286 74,370 120,424 C150,458 176,470 200,470 C224,470 250,458 280,424 C326,370 348,286 346,196 C344,100 288,30 200,30 Z" fill="none" stroke="#2B2350" stroke-width="6" stroke-linejoin="round"/>

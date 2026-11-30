@@ -134,19 +134,23 @@ put("witch-005/art/witch-hat.svg", `
   <path d="M60,372 C120,392 200,398 260,396" fill="none" stroke="#4E3F78" stroke-width="6" stroke-linecap="round"/>
 </svg>`);
 
-const NEON_GHOST = "M200,80 C162,80 142,108 142,142 L142,214 L160,200 L178,214 L200,200 L222,214 L240,200 L258,214 L258,142 C258,108 238,80 200,80 Z";
+// Draped sheet ghost in the family of ghost-001: soft dome, sides flaring out, a flowing uneven hem.
+const NEON_GHOST = "M200,74 C160,74 140,104 139,142 C138,176 132,198 122,218 C136,226 148,206 164,213 C176,219 184,228 198,219 C212,210 222,229 240,221 C252,215 262,228 278,215 C267,196 262,172 261,142 C260,104 240,74 200,74 Z";
+const NEON_FACE = '<ellipse cx="182" cy="134" rx="9" ry="12"/><ellipse cx="218" cy="134" rx="9" ry="12"/><ellipse cx="200" cy="172" rx="7" ry="10"/>';
 put("neon-006/art/neon-frame.svg", `
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300">
   <defs><filter id="ne-glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="9"/></filter></defs>
   <g filter="url(#ne-glow)" opacity="0.9" fill="none" stroke-linecap="round" stroke-linejoin="round">
     <rect x="30" y="30" width="340" height="240" rx="36" stroke="#FF3FA4" stroke-width="18"/>
     <path d="${NEON_GHOST}" stroke="#3FF0FF" stroke-width="16"/>
+    <g stroke="#3FF0FF" stroke-width="10">${NEON_FACE}</g>
   </g>
   <g fill="none" stroke-linecap="round" stroke-linejoin="round">
     <rect x="30" y="30" width="340" height="240" rx="36" stroke="#FFB8DD" stroke-width="7"/>
     <path d="${NEON_GHOST}" stroke="#D8FDFF" stroke-width="6"/>
+    <path d="M246,118 C252,150 254,180 262,206" stroke="#D8FDFF" stroke-width="3" stroke-opacity="0.7"/>
+    <g stroke="#D8FDFF" stroke-width="4">${NEON_FACE}</g>
   </g>
-  <circle cx="180" cy="140" r="8" fill="#D8FDFF"/><circle cx="220" cy="140" r="8" fill="#D8FDFF"/>
 </svg>`);
 
 put("web-007/art/spider.svg", `
@@ -205,7 +209,6 @@ put("mummy-009/art/wraps.svg", `
   ${band(204, 354, 292, 44, -6)}
   ${band(200, 400, 250, 46, 6)}
   ${band(200, 442, 176, 38, -3)}
-  ${band(262, 212, 140, 22, -12)}
   </g>
   </g>
   <path d="${MUMMY_HEAD}" fill="none" stroke="#2B2350" stroke-width="6" stroke-linejoin="round"/>
